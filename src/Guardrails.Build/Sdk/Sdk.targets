@@ -9,12 +9,14 @@
     <EditorConfigFiles Include="$(MSBuildThisFileDirectory)Guardrails.Tests.globalconfig" Condition="'$(IsTestProject)' == 'true'" />
   </ItemGroup>
 
-  <!-- GR0012 needs an analyzer. The package has it built, and a submodule builds it from source. -->
+  <!-- GR0012 and GR0013 need an analyzer. The package has it built, and a submodule builds it from source. -->
   <PropertyGroup>
     <_GuardrailsAnalyzer>$(MSBuildThisFileDirectory)../analyzers/Guardrails.Analyzers.dll</_GuardrailsAnalyzer>
-    <_GuardrailsSuppressed>;$([System.Text.RegularExpressions.Regex]::Replace('$(GuardrailsSuppress)', '\s', ''));</_GuardrailsSuppressed>
+    <!-- With commas, because a semicolon would start a comment in the file that gives this to the analyzer. -->
+    <GuardrailsSuppressedRules>$([System.Text.RegularExpressions.Regex]::Replace('$(GuardrailsSuppress)', '[\s;]+', ','))</GuardrailsSuppressedRules>
   </PropertyGroup>
-  <ItemGroup Condition="!$(_GuardrailsSuppressed.Contains(';GR0012;'))">
+  <ItemGroup>
+    <CompilerVisibleProperty Include="GuardrailsSuppressedRules" />
     <CompilerVisibleProperty Include="GuardrailsRulesDirectory" />
     <Analyzer Include="$(_GuardrailsAnalyzer)" Condition="Exists('$(_GuardrailsAnalyzer)')" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../../Guardrails.Analyzers/Guardrails.Analyzers.csproj" Condition="!Exists('$(_GuardrailsAnalyzer)')"

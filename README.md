@@ -16,6 +16,7 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0010](src/Guardrails.Build/rules/GR0010.md) | The compiler's strict mode is on |
 | [GR0011](src/Guardrails.Build/rules/GR0011.md) | Code gives a reason for hiding a warning |
 | [GR0012](src/Guardrails.Build/rules/GR0012.md) | Code has no comments |
+| [GR0013](src/Guardrails.Build/rules/GR0013.md) | Namespaces do not refer to each other in a cycle |
 
 The latest .NET version is written in [Versions.props](src/Guardrails.Build/Sdk/Versions.props), so builds never look it up online.
 
@@ -56,7 +57,7 @@ The package is an MSBuild SDK, because an ordinary package loads too late to set
 `global.json`:
 
 ```json
-{ "msbuild-sdks": { "Guardrails.Build": "0.4.0" } }
+{ "msbuild-sdks": { "Guardrails.Build": "0.5.0" } }
 ```
 
 `Directory.Build.props` has `<Import Project="Sdk.props" Sdk="Guardrails.Build" />`, and `Directory.Build.targets` has `<Import Project="Sdk.targets" Sdk="Guardrails.Build" />`.

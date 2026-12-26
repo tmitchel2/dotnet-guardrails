@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <PackageId>Guardrails.Build</PackageId>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <Authors>Tom Mitchell</Authors>
     <Description>Shared .NET build settings, and rules whose errors tell people and coding agents how to fix them.</Description>
     <PackageType>MSBuildSdk</PackageType>

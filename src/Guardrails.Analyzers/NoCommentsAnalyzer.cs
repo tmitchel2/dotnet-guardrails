@@ -10,8 +10,10 @@ namespace Guardrails.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NoCommentsAnalyzer : DiagnosticAnalyzer
 {
+    private const string Id = "GR0012";
+
     private static readonly DiagnosticDescriptor s_rule = new(
-        "GR0012",
+        Id,
         "Code has no comments",
         "Comments are not allowed. Fix: delete it, and let names, types and tests say what it said. Read {0}GR0012.md before editing.",
         "Guardrails",
@@ -32,17 +34,23 @@ public sealed class NoCommentsAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxTreeAction(Analyze);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var options = start.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
+            if (!options.IsSuppressed(Id))
+            {
+                start.RegisterSyntaxTreeAction(tree => Analyze(tree, options.GetRulesDirectory()));
+            }
+        });
     }
 
-    private static void Analyze(SyntaxTreeAnalysisContext context)
+    private static void Analyze(SyntaxTreeAnalysisContext context, string rulesDirectory)
     {
-        _ = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.GuardrailsRulesDirectory", out var rules);
         foreach (var trivia in context.Tree.GetRoot(context.CancellationToken).DescendantTrivia(descendIntoTrivia: true))
         {
             if (IsComment(trivia) && !IsReasonForHidingWarning(trivia))
             {
-                context.ReportDiagnostic(Diagnostic.Create(s_rule, trivia.GetLocation(), rules));
+                context.ReportDiagnostic(Diagnostic.Create(s_rule, trivia.GetLocation(), rulesDirectory));
             }
         }
     }
