@@ -4,9 +4,11 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 
 | Rule | Checks |
 |---|---|
-| [GR0001](src/Guardrails.Build/rules/GR0001.md) | Projects target the latest .NET |
+| [GR0001](src/Guardrails.Build/rules/GR0001.md) | Projects target the latest .NET, or later |
 | [GR0002](src/Guardrails.Build/rules/GR0002.md) | The build uses a current SDK |
 | [GR0003](src/Guardrails.Build/rules/GR0003.md) | Analyzers and warnings as errors are on |
+
+The latest .NET version is written in [Versions.props](src/Guardrails.Build/Sdk/Versions.props), so builds never look it up online.
 
 It also turns on nullable reference types, the latest C# version, the recommended .NET analyzers and code style checks. A project can override these defaults.
 
@@ -51,6 +53,17 @@ The package is an MSBuild SDK, because an ordinary package loads too late to set
 ```xml
 <TargetFramework>$(GuardrailsTargetFramework)</TargetFramework>
 ```
+
+## Opt out of a rule
+
+Every rule is on as soon as guardrails is referenced. To opt out, list the rules to turn off, and say why:
+
+```xml
+<!-- The host only supports .NET 10. -->
+<GuardrailsSuppress>$(GuardrailsSuppress);GR0001</GuardrailsSuppress>
+```
+
+Put it in a `PropertyGroup` in a project file for that project, or in `Directory.Build.props` for the whole repository. Remove it to opt back in.
 
 ## Tell your agent
 

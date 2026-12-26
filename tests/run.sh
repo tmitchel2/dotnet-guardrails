@@ -62,6 +62,14 @@ case_ netstandard-check none '<TargetFramework>netstandard2.0</TargetFramework>'
 case_ several-targets none '<TargetFrameworks>$(GuardrailsTargetFramework);net10.0</TargetFrameworks>' $SDK -t:GuardrailsCheck --no-restore
 case_ old-sdk GR0002 "$LATEST" -p:GuardrailsMinimumSdkVersion=99.0.100
 wait
+case_ newer-target none '<TargetFramework>net12.0</TargetFramework>' $SDK -t:GuardrailsCheck --no-restore
+case_ newer-targets none '<TargetFrameworks>net12.0;net10.0</TargetFrameworks>' $SDK -t:GuardrailsCheck --no-restore
+case_ no-sdk-rule none "$LATEST<GuardrailsSuppress>GR0002</GuardrailsSuppress>" -p:GuardrailsMinimumSdkVersion=99.0.100
+wait
+case_ old-core GR0001 '<TargetFramework>netcoreapp3.1</TargetFramework>' $SDK -t:GuardrailsCheck --no-restore
+case_ no-target-rule none '<TargetFramework>net10.0</TargetFramework><GuardrailsSuppress>GR0001</GuardrailsSuppress>' $SDK -t:GuardrailsCheck --no-restore
+case_ no-rules none '<TargetFramework>net10.0</TargetFramework><RunAnalyzers>false</RunAnalyzers><GuardrailsSuppress>GR0001;GR0002;GR0003</GuardrailsSuppress>' -p:GuardrailsMinimumSdkVersion=99.0.100 -t:GuardrailsCheck --no-restore
+wait
 case_ analysis-off GR0003 "$LATEST<RunAnalyzers>false</RunAnalyzers>" $SDK
 case_ suppressed none "$LATEST<RunAnalyzers>false</RunAnalyzers><GuardrailsSuppress>GR0003</GuardrailsSuppress>" $SDK
 case_ all GR0001,GR0002,GR0003 '<TargetFramework>net10.0</TargetFramework><TreatWarningsAsErrors>false</TreatWarningsAsErrors>' -p:GuardrailsMinimumSdkVersion=99.0.100

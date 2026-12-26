@@ -5,15 +5,23 @@
   </PropertyGroup>
 
   <Target Name="GuardrailsCheck" Condition="'$(DesignTimeBuild)' != 'true'">
-    <PropertyGroup>
-      <_GuardrailsOutdated>false</_GuardrailsOutdated>
-      <_GuardrailsOutdated Condition="'$(TargetFrameworks)' == '' and '$(TargetFrameworkIdentifier)' == '.NETCoreApp' and $([MSBuild]::VersionLessThan('$(TargetFrameworkVersion)', '$(GuardrailsDotNetVersion)'))">true</_GuardrailsOutdated>
-      <!-- A project with several targets may keep older ones, as long as the latest is among them. -->
-      <_GuardrailsOutdated Condition="'$(TargetFrameworks)' != '' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(TargetFrameworks)', 'net\d+\.\d')) and !$(TargetFrameworks.Contains('$(GuardrailsTargetFramework)'))">true</_GuardrailsOutdated>
-    </PropertyGroup>
+    <!--
+      Only .NET targets count, not netstandard or .NET Framework. A project with several targets
+      may keep older ones, as long as one is on or beyond the latest .NET.
+    -->
+    <ItemGroup>
+      <_GuardrailsTarget Include="$(TargetFrameworks)" />
+      <_GuardrailsTarget Include="$(TargetFramework)" Condition="'$(TargetFrameworks)' == ''" />
+      <_GuardrailsTarget>
+        <Family>$([MSBuild]::GetTargetFrameworkIdentifier('%(Identity)'))</Family>
+        <IsLatest>$([MSBuild]::VersionGreaterThanOrEquals($([MSBuild]::GetTargetFrameworkVersion('%(Identity)')), '$(GuardrailsDotNetVersion)'))</IsLatest>
+      </_GuardrailsTarget>
+      <_GuardrailsNetTarget Include="@(_GuardrailsTarget)" Condition="'%(Family)' == '.NETCoreApp'" />
+      <_GuardrailsLatestTarget Include="@(_GuardrailsNetTarget)" Condition="'%(IsLatest)' == 'true'" />
+    </ItemGroup>
 
     <ItemGroup>
-      <_GuardrailsViolation Include="GR0001" Condition="'$(_GuardrailsOutdated)' == 'true'">
+      <_GuardrailsViolation Include="GR0001" Condition="'@(_GuardrailsNetTarget)' != '' and '@(_GuardrailsLatestTarget)' == ''">
         <Problem>The target framework is older than the latest .NET, $(GuardrailsTargetFramework).</Problem>
         <Fix>Use %24(GuardrailsTargetFramework) as the target framework.</Fix>
       </_GuardrailsViolation>
@@ -25,6 +33,7 @@
         <Problem>Analyzers, or warnings as errors, are turned off.</Problem>
         <Fix>Remove the override, and fix what is then reported.</Fix>
       </_GuardrailsViolation>
+      <!-- Every rule is on unless it is opted out of here. -->
       <_GuardrailsViolation Remove="$(GuardrailsSuppress)" />
     </ItemGroup>
 
