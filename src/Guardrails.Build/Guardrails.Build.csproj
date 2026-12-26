@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <PackageId>Guardrails.Build</PackageId>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Authors>Tom Mitchell</Authors>
     <Description>Shared .NET build settings, and rules whose errors tell people and coding agents how to fix them.</Description>
     <PackageType>MSBuildSdk</PackageType>
@@ -15,6 +15,8 @@
     <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Guardrails.Analyzers/Guardrails.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../Guardrails.Analyzers/bin/$(Configuration)/netstandard2.0/Guardrails.Analyzers.dll" Pack="true" PackagePath="analyzers/" />
     <None Include="Sdk/**" Pack="true" PackagePath="Sdk/" />
     <None Include="rules/**" Pack="true" PackagePath="rules/" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />

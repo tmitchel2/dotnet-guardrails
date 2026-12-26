@@ -9,6 +9,18 @@
     <EditorConfigFiles Include="$(MSBuildThisFileDirectory)Guardrails.Tests.globalconfig" Condition="'$(IsTestProject)' == 'true'" />
   </ItemGroup>
 
+  <!-- GR0012 needs an analyzer. The package has it built, and a submodule builds it from source. -->
+  <PropertyGroup>
+    <_GuardrailsAnalyzer>$(MSBuildThisFileDirectory)../analyzers/Guardrails.Analyzers.dll</_GuardrailsAnalyzer>
+    <_GuardrailsSuppressed>;$([System.Text.RegularExpressions.Regex]::Replace('$(GuardrailsSuppress)', '\s', ''));</_GuardrailsSuppressed>
+  </PropertyGroup>
+  <ItemGroup Condition="!$(_GuardrailsSuppressed.Contains(';GR0012;'))">
+    <CompilerVisibleProperty Include="GuardrailsRulesDirectory" />
+    <Analyzer Include="$(_GuardrailsAnalyzer)" Condition="Exists('$(_GuardrailsAnalyzer)')" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../Guardrails.Analyzers/Guardrails.Analyzers.csproj" Condition="!Exists('$(_GuardrailsAnalyzer)')"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
   <PropertyGroup>
     <!-- A line that weakens analysis: a low severity, on its own or at the end of an option, or code marked as generated. -->
     <_GuardrailsWeakSeverity>(?:none|silent|suggestion|refactoring)\b</_GuardrailsWeakSeverity>
