@@ -1,0 +1,42 @@
+<Project InitialTargets="GuardrailsCheck">
+  <!-- Import from Directory.Build.targets. The checks run first, before restore, so their advice is what is seen. -->
+  <PropertyGroup>
+    <GuardrailsRulesDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'rules'))</GuardrailsRulesDirectory>
+  </PropertyGroup>
+
+  <Target Name="GuardrailsCheck" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_GuardrailsOutdated>false</_GuardrailsOutdated>
+      <_GuardrailsOutdated Condition="'$(TargetFrameworks)' == '' and '$(TargetFrameworkIdentifier)' == '.NETCoreApp' and $([MSBuild]::VersionLessThan('$(TargetFrameworkVersion)', '$(GuardrailsDotNetVersion)'))">true</_GuardrailsOutdated>
+      <!-- A project with several targets may keep older ones, as long as the latest is among them. -->
+      <_GuardrailsOutdated Condition="'$(TargetFrameworks)' != '' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(TargetFrameworks)', 'net\d+\.\d')) and !$(TargetFrameworks.Contains('$(GuardrailsTargetFramework)'))">true</_GuardrailsOutdated>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_GuardrailsViolation Include="GR0001" Condition="'$(_GuardrailsOutdated)' == 'true'">
+        <Problem>The target framework is older than the latest .NET, $(GuardrailsTargetFramework).</Problem>
+        <Fix>Use %24(GuardrailsTargetFramework) as the target framework.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0002" Condition="'$(NETCoreSdkVersion)' != '' and $([MSBuild]::VersionLessThan('$(NETCoreSdkVersion)', '$(GuardrailsMinimumSdkVersion)'))">
+        <Problem>This build uses .NET SDK $(NETCoreSdkVersion), but $(GuardrailsMinimumSdkVersion) or later is required.</Problem>
+        <Fix>Update global.json, and install that SDK.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0003" Condition="'$(RunAnalyzers)' == 'false' or '$(RunAnalyzersDuringBuild)' == 'false' or '$(EnableNETAnalyzers)' == 'false' or '$(TreatWarningsAsErrors)' != 'true'">
+        <Problem>Analyzers, or warnings as errors, are turned off.</Problem>
+        <Fix>Remove the override, and fix what is then reported.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Remove="$(GuardrailsSuppress)" />
+    </ItemGroup>
+
+    <!-- Report every violation, then stop. -->
+    <Error Condition="'@(_GuardrailsViolation)' != ''"
+           Code="%(_GuardrailsViolation.Identity)"
+           File="$(MSBuildProjectFullPath)"
+           Text="%(_GuardrailsViolation.Problem) Fix: %(_GuardrailsViolation.Fix) Read $(GuardrailsRulesDirectory)%(_GuardrailsViolation.Identity).md before editing."
+           ContinueOnError="ErrorAndContinue" />
+    <Error Condition="'@(_GuardrailsViolation)' != ''"
+           Code="GR0000"
+           File="$(MSBuildProjectFullPath)"
+           Text="Stopped before compiling because of: @(_GuardrailsViolation, ', ')." />
+  </Target>
+</Project>

@@ -1,0 +1,7 @@
+<Project>
+  <!-- Written by eng/update-dotnet.py. -->
+  <PropertyGroup>
+    <GuardrailsDotNetVersion Condition="'$(GuardrailsDotNetVersion)' == ''">11.0</GuardrailsDotNetVersion>
+    <GuardrailsMinimumSdkVersion Condition="'$(GuardrailsMinimumSdkVersion)' == ''">11.0.101</GuardrailsMinimumSdkVersion>
+  </PropertyGroup>
+</Project>

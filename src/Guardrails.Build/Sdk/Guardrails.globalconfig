@@ -1,0 +1,7 @@
+# Leaves the namespace style to each repository, which can choose one in .editorconfig.
+# Otherwise the built-in default would reject file-scoped namespaces.
+is_global = true
+global_level = -1
+
+dotnet_diagnostic.IDE0160.severity = none
+dotnet_diagnostic.IDE0161.severity = none

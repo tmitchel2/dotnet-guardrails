@@ -1,0 +1,28 @@
+<Project>
+  <!-- Import from Directory.Build.props. These are defaults: a project can override any of them. -->
+  <Import Project="$(MSBuildThisFileDirectory)Versions.props" />
+
+  <PropertyGroup>
+    <!--
+      Projects opt in with <TargetFramework>$(GuardrailsTargetFramework)</TargetFramework>.
+      TargetFramework is not set here because that would silently break projects that set TargetFrameworks.
+    -->
+    <GuardrailsTargetFramework>net$(GuardrailsDotNetVersion)</GuardrailsTargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-Recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Checking for unused usings needs the documentation file. That turns on CS1591, which asks for a comment on every public member. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Guardrails.globalconfig" />
+  </ItemGroup>
+</Project>
