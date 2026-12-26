@@ -21,7 +21,7 @@ public sealed class NoLogicInTrustedFilesAnalyzer : DiagnosticAnalyzer
         "move it to a file that is verified, or put this file in another group.",
         2);
 
-    private static readonly SyntaxKind[] s_kinds =
+    private static readonly ImmutableArray<SyntaxKind> s_kinds = ImmutableArray.Create(
     [
         SyntaxKind.IfStatement,
         SyntaxKind.WhileStatement,
@@ -81,7 +81,7 @@ public sealed class NoLogicInTrustedFilesAnalyzer : DiagnosticAnalyzer
         SyntaxKind.LeftShiftAssignmentExpression,
         SyntaxKind.RightShiftAssignmentExpression,
         SyntaxKind.UnsignedRightShiftAssignmentExpression,
-    ];
+    ]);
 
     private static readonly HashSet<string> s_computingTypes = new(StringComparer.Ordinal)
     {
@@ -127,7 +127,7 @@ public sealed class NoLogicInTrustedFilesAnalyzer : DiagnosticAnalyzer
             context.RegisterSyntaxNodeAction(
                 node =>
                 {
-                    if (files.GetPath(node.Node.SyntaxTree) is { } path && trusted.Contains(path) && IsLogic(node))
+                    if (files.GetPath(node.Node.SyntaxTree) is { } path && trusted.Contains(path) && IsOutermostLogic(node))
                     {
                         node.ReportDiagnostic(Diagnostic.Create(s_rule, node.Node.GetLocation(), path, GetFirstLine(node.Node), options.GetRulesDirectory()));
                     }
@@ -136,9 +136,17 @@ public sealed class NoLogicInTrustedFilesAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static bool IsLogic(SyntaxNodeAnalysisContext context)
+    private static bool IsOutermostLogic(SyntaxNodeAnalysisContext context)
     {
-        return context.Node switch
+        return IsLogic(context.Node, context)
+            && !context.Node.Ancestors()
+                .TakeWhile(node => node is not (StatementSyntax or MemberDeclarationSyntax))
+                .Any(node => s_kinds.Contains(node.Kind()) && IsLogic(node, context));
+    }
+
+    private static bool IsLogic(SyntaxNode node, SyntaxNodeAnalysisContext context)
+    {
+        return node switch
         {
             InvocationExpressionSyntax call => context.SemanticModel.GetSymbolInfo(call, context.CancellationToken).Symbol is IMethodSymbol method && IsLogic(method),
             CastExpressionSyntax cast => !IsConstant(cast, context) && IsNumeric(cast.Type, context) && IsNumeric(cast.Expression, context),
