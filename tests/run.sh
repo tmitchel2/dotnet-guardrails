@@ -46,7 +46,11 @@ case_() {
       # The build must succeed exactly when no rule is expected.
       succeeded=no; [ $status = 0 ] && succeeded=yes
       wanted=no; [ "$expected" = none ] && wanted=yes
-      if [ "${actual:-none}" = "$expected" ] && [ $succeeded = $wanted ]; then
+      # Warnings that are not errors would go unnoticed, such as two config files that contradict each other.
+      if grep -qE '(^|: )warning ' "$log"; then
+        echo "FAIL  $mode $name: there are warnings"
+        cat "$log"; touch "$WORK/failed"
+      elif [ "${actual:-none}" = "$expected" ] && [ $succeeded = $wanted ]; then
         echo "pass  $mode $name"
       else
         echo "FAIL  $mode $name: expected $expected, got ${actual:-none}, exit $status"

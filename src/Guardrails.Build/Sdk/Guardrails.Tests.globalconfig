@@ -1,6 +1,6 @@
-# Further exceptions, for test projects only.
+# Further exceptions, for test projects only. The level is higher so that these win over Guardrails.globalconfig.
 is_global = true
-global_level = -1
+global_level = 0
 
 # Reason: test frameworks need test classes to be public.
 dotnet_diagnostic.CA1515.severity = none
