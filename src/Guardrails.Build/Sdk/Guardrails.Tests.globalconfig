@@ -13,3 +13,16 @@ dotnet_diagnostic.CA2000.severity = none
 
 # Reason: test data does not need secure randomness.
 dotnet_diagnostic.CA5394.severity = none
+
+# Reason: test names say what is tested, and nothing calls them.
+dotnet_diagnostic.RCS1046.severity = none
+
+# Reason: mocks leave out members, and ignore parameters, that a test does not use.
+dotnet_diagnostic.RCS1079.severity = none
+dotnet_diagnostic.RCS1163.severity = none
+
+# Reason: a test's values are its data, and whether each could be a constant says nothing about the test.
+dotnet_diagnostic.RCS1118.severity = none
+
+# Reason: this only makes matching faster, which matters little in a test.
+dotnet_diagnostic.RCS1186.severity = none

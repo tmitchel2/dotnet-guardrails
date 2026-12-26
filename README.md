@@ -13,12 +13,16 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0007](src/Guardrails.Build/rules/GR0007.md) | `NoWarn` and `WarningsNotAsErrors` hide nothing |
 | [GR0008](src/Guardrails.Build/rules/GR0008.md) | Config files give a reason for weakening a rule |
 | [GR0009](src/Guardrails.Build/rules/GR0009.md) | Packages are checked for known vulnerabilities |
+| [GR0010](src/Guardrails.Build/rules/GR0010.md) | The compiler's strict mode is on |
+| [GR0011](src/Guardrails.Build/rules/GR0011.md) | Code gives a reason for hiding a warning |
 
 The latest .NET version is written in [Versions.props](src/Guardrails.Build/Sdk/Versions.props), so builds never look it up online.
 
 Guardrails sets everything these rules ask for, so a new project needs no settings of its own. A rule reports a project that weakens one.
 
-A few Microsoft rules are off, with reasons, in [Guardrails.globalconfig](src/Guardrails.Build/Sdk/Guardrails.globalconfig) and, for test projects, [Guardrails.Tests.globalconfig](src/Guardrails.Build/Sdk/Guardrails.Tests.globalconfig). A repository's `.editorconfig` can turn them back on.
+In a repository that uses [Roslynator](https://github.com/dotnet/roslynator), its rules are on too.
+
+A few rules are off, with reasons, in [Guardrails.globalconfig](src/Guardrails.Build/Sdk/Guardrails.globalconfig) and, for test projects, [Guardrails.Tests.globalconfig](src/Guardrails.Build/Sdk/Guardrails.Tests.globalconfig). A repository's `.editorconfig` can turn them back on.
 
 ## Use it as a submodule
 
@@ -51,7 +55,7 @@ The package is an MSBuild SDK, because an ordinary package loads too late to set
 `global.json`:
 
 ```json
-{ "msbuild-sdks": { "Guardrails.Build": "0.2.0" } }
+{ "msbuild-sdks": { "Guardrails.Build": "0.3.0" } }
 ```
 
 `Directory.Build.props` has `<Import Project="Sdk.props" Sdk="Guardrails.Build" />`, and `Directory.Build.targets` has `<Import Project="Sdk.targets" Sdk="Guardrails.Build" />`.

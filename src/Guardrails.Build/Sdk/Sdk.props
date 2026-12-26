@@ -14,6 +14,8 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Reports mistakes that the compiler otherwise accepts, such as comparing a static type. -->
+    <Features>$(Features);strict</Features>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest-all</AnalysisLevel>
     <!-- Until .NET 12, AnalysisLevel leaves the code style rules at their defaults unless this is set too. -->

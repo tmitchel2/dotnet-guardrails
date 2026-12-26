@@ -1,4 +1,4 @@
-# The exceptions to "every Microsoft rule is on". A repository's .editorconfig overrides these.
+# The exceptions to "every rule is on". A repository's .editorconfig overrides these.
 is_global = true
 global_level = -1
 
@@ -14,3 +14,43 @@ dotnet_diagnostic.IDE0058.severity = none
 
 # Reason: a comment on every public member is a documentation policy, not a defect.
 dotnet_diagnostic.CS1591.severity = none
+
+# Roslynator, for repositories that use it. Most of its rules only suggest unless this is set.
+dotnet_analyzer_diagnostic.category-roslynator.severity = warning
+
+# Roslynator leaves these off unless they are named. Its other such rules are about layout, which is for each repository to
+# choose, or repeat Microsoft rules.
+dotnet_diagnostic.RCS1046.severity = warning
+dotnet_diagnostic.RCS1079.severity = warning
+dotnet_diagnostic.RCS1162.severity = warning
+
+# Reason: what documentation comments contain, and which comments are documentation, is a policy, not a defect.
+dotnet_diagnostic.RCS1140.severity = none
+dotnet_diagnostic.RCS1141.severity = none
+dotnet_diagnostic.RCS1142.severity = none
+dotnet_diagnostic.RCS1181.severity = none
+dotnet_diagnostic.RCS1226.severity = none
+
+# Reason: these are only about layout, which is for each repository to choose.
+dotnet_diagnostic.RCS1021.severity = none
+dotnet_diagnostic.RCS1036.severity = none
+dotnet_diagnostic.RCS1189.severity = none
+
+# Reason: these prefer one of two equally correct forms. A named variable or a separate statement is often there to be read.
+dotnet_diagnostic.RCS1124.severity = none
+dotnet_diagnostic.RCS1201.severity = none
+dotnet_diagnostic.RCS1217.severity = none
+dotnet_diagnostic.RCS1224.severity = none
+
+# Reason: IDE0045 and IDE0046, which are on, ask for the nested conditional expressions that this reports.
+dotnet_diagnostic.RCS1238.severity = none
+
+# Reason: IDE0010, which is on, asks for the switch cases that these remove.
+dotnet_diagnostic.RCS1069.severity = none
+dotnet_diagnostic.RCS1070.severity = none
+
+# Reason: its fix compares with default instead, so that 0 or false would count as missing.
+dotnet_diagnostic.RCS1165.severity = none
+
+# Reason: the non-generic interfaces are only for code from before generics.
+dotnet_diagnostic.RCS1241.severity = none

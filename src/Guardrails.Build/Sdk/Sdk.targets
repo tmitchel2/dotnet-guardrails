@@ -16,6 +16,11 @@
     <!-- A "# Reason:" comment covers the settings directly under it, up to a blank line, another comment or a section. -->
     <_GuardrailsReasonAbove>^[ \t]*#[ \t]*Reason:[ \t]*\w[^\n]*\n(?:[ \t]*[^\s#\[][^\n]*\n)*</_GuardrailsReasonAbove>
     <_GuardrailsUnexplained>(?im)(?&lt;!$(_GuardrailsReasonAbove))^$(_GuardrailsWeakLine)</_GuardrailsUnexplained>
+
+    <!-- Code that hides warnings: a directive without "// Reason:" on its line, or an attribute without a justification. -->
+    <_GuardrailsReasonAfter>[^\n]*//[ \t]*Reason:[ \t]*\w</_GuardrailsReasonAfter>
+    <_GuardrailsArgument>(?:[^()"]|"(?:[^"\\\n]|\\.)*")</_GuardrailsArgument>
+    <_GuardrailsHides>(?m)^[ \t]*#[ \t]*(?:pragma[ \t]+warning|nullable)[ \t]+disable\b(?!$(_GuardrailsReasonAfter))[^\r\n]*|SuppressMessage(?:Attribute)?\s*\((?!$(_GuardrailsArgument)*?\bJustification\s*=\s*"[^"&lt;]*\w)[^\r\n]*</_GuardrailsHides>
   </PropertyGroup>
 
   <Target Name="GuardrailsCheck" Condition="'$(DesignTimeBuild)' != 'true'">
@@ -73,6 +78,20 @@
       <_GuardrailsWeakConfig Include="@(_GuardrailsConfig)" Condition="'%(Unexplained)' != ''" />
     </ItemGroup>
 
+    <PropertyGroup>
+      <_GuardrailsStrict>(?i)(?:^|[;,])\s*strict\s*(?:[;,]|$)</_GuardrailsStrict>
+      <_GuardrailsIsStrict>$([System.Text.RegularExpressions.Regex]::IsMatch('$(Features)', $(_GuardrailsStrict)))</_GuardrailsIsStrict>
+    </PropertyGroup>
+
+    <!-- Only the project's own files. Those that the build generates are added later. -->
+    <ItemGroup>
+      <_GuardrailsCode Include="@(Compile->'%(FullPath)')" Condition="'%(Compile.Extension)' == '.cs' and Exists('%(Compile.FullPath)')" />
+      <_GuardrailsCode>
+        <Hides>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), $(_GuardrailsHides)).Value.Trim())</Hides>
+      </_GuardrailsCode>
+      <_GuardrailsHidingCode Include="@(_GuardrailsCode)" Condition="'%(Hides)' != ''" />
+    </ItemGroup>
+
     <ItemGroup>
       <_GuardrailsViolation Include="GR0001" Condition="'@(_GuardrailsNetTarget)' != '' and '@(_GuardrailsLatestTarget)' == ''">
         <Problem>The target framework is older than the latest .NET, $(GuardrailsTargetFramework).</Problem>
@@ -109,6 +128,14 @@
       <_GuardrailsViolation Include="GR0009" Condition="'$(NuGetAudit)' != 'true' or '$(NuGetAuditMode)' != 'all' or '$(NuGetAuditLevel)' != 'low'">
         <Problem>Packages are not fully checked for known vulnerabilities.</Problem>
         <Fix>Remove the NuGetAudit settings.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0010" Condition="'$(_GuardrailsIsStrict)' != 'True'">
+        <Problem>The compiler's strict mode is off.</Problem>
+        <Fix>Remove the Features setting, or start it with %24(Features).</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0011" Condition="'@(_GuardrailsHidingCode)' != ''">
+        <Problem>Code hides warnings without a reason. The first in each file: @(_GuardrailsHidingCode->'%(FullPath): %(Hides)', ', ').</Problem>
+        <Fix>Fix what it hides, or give a reason: "// Reason:" at the end of the directive, or a Justification in the attribute.</Fix>
       </_GuardrailsViolation>
       <!-- Every rule is on unless it is opted out of here. -->
       <_GuardrailsViolation Remove="$(GuardrailsSuppress)" />

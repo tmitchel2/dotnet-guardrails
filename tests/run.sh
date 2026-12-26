@@ -19,6 +19,8 @@ dotnet pack guardrails/src/Guardrails.Build/Guardrails.Build.csproj -o feed "${F
 # CONFIG is the project's .editorconfig, and CODE its source.
 CONFIG=''
 CODE='namespace App; public static class Program { }'
+# EXTRA is added to the project after its properties.
+EXTRA=''
 case_() {
   local name=$1 expected=$2 properties=$3; shift 3
   local mode dir import log actual status
@@ -28,12 +30,12 @@ case_() {
       import='Project="../guardrails/src/Guardrails.Build/Sdk/Sdk.X"'
     else
       import='Project="Sdk.X" Sdk="Guardrails.Build"'
-      echo '{ "msbuild-sdks": { "Guardrails.Build": "0.2.0" } }' >"$dir/global.json"
+      echo '{ "msbuild-sdks": { "Guardrails.Build": "0.3.0" } }' >"$dir/global.json"
       echo '<configuration><packageSources><add key="local" value="../feed" /></packageSources></configuration>' >"$dir/nuget.config"
     fi
     echo "<Project><Import ${import/Sdk.X/Sdk.props} /></Project>" >"$dir/Directory.Build.props"
     echo "<Project><Import ${import/Sdk.X/Sdk.targets} /></Project>" >"$dir/Directory.Build.targets"
-    echo "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup>$properties</PropertyGroup></Project>" >"$dir/App.csproj"
+    echo "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup>$properties</PropertyGroup>$EXTRA</Project>" >"$dir/App.csproj"
     printf '%s\n' "$CODE" >"$dir/Program.cs"
     printf 'root = true\n\n%s\n' "$CONFIG" >"$dir/.editorconfig"
     (
@@ -108,6 +110,36 @@ CODE=$'namespace App;\n\npublic static class Program\n{\n    public static async
 case_ all-rules CA2007 "$LATEST" $SDK
 case_ test-project none "$LATEST<IsTestProject>true</IsTestProject>" $SDK
 CODE=$'using System.IO;\n\nnamespace App;\n\npublic static class Program\n{\n}' case_ style-rules IDE0005 "$LATEST" $SDK
+wait
+
+# Hiding warnings in code
+P='namespace App; public static class Program { }'
+CODE=$'#pragma warning disable CA1000 // Static members\n'"$P" case_ pragma GR0011 "$LATEST" $SDK
+CODE=$'#nullable disable\n'"$P" case_ nullable-off GR0011 "$LATEST" $SDK
+CODE="${P/public/[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Design\", \"CA1000:A (b)\")] public}" case_ attribute GR0011 "$LATEST" $SDK
+wait
+CODE="${P/public/[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Design\", \"CA1000\", Justification = \"<Pending>\")] public}" case_ pending GR0011 "$LATEST" $SDK -t:GuardrailsCheck --no-restore
+CODE=$'#pragma warning disable CA1000 // Reason: testing.\n#nullable disable // Reason: testing.\n#pragma warning restore CA1000\n'"${P/public/[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Design\", \"CA1000:A (b)\", Justification = \"Testing (this).\")] public}" \
+  case_ explained-code none "$LATEST" $SDK -t:GuardrailsCheck --no-restore
+CODE=$'#pragma warning disable CA1000 // Reason: testing.\n#pragma warning disable CA1001\n'"$P" case_ partly-explained-code GR0011 "$LATEST" $SDK -t:GuardrailsCheck --no-restore
+CODE=$'#pragma warning disable CA1000\n'"$P" case_ no-code-rule none "$LATEST<GuardrailsSuppress>GR0011</GuardrailsSuppress>" $SDK -t:GuardrailsCheck --no-restore
+wait
+
+# Strict mode
+CODE="$P"
+case_ not-strict GR0010 "$LATEST<Features></Features>" $SDK
+case_ more-features none "$LATEST<Features>\$(Features);other=1</Features>" $SDK
+case_ no-strict-rule none "$LATEST<Features></Features><GuardrailsSuppress>GR0010</GuardrailsSuppress>" $SDK
+wait
+
+# Roslynator, if it is used. RCS1118 only suggests by default, RCS1079 is off, and tests may use RCS1079.
+EXTRA='<ItemGroup><PackageReference Include="Roslynator.Analyzers" Version="4.13.1" PrivateAssets="all" /></ItemGroup>'
+CODE=$'namespace App;\n\npublic static class Program\n{\n    public static int Get()\n    {\n        int two = 2;\n        return two * System.Environment.ProcessId;\n    }\n}'
+case_ roslynator RCS1118 "$LATEST" $SDK
+CODE=$'namespace App;\n\npublic static class Program\n{\n    public static int Get()\n    {\n        throw new System.NotImplementedException();\n    }\n}'
+case_ roslynator-optional RCS1079 "$LATEST" $SDK
+case_ roslynator-test none "$LATEST<IsTestProject>true</IsTestProject>" $SDK
+EXTRA=''
 wait
 
 # Guardrails gives a reason for each of its own exceptions.
