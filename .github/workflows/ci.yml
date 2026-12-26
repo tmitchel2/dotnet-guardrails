@@ -20,6 +20,8 @@ jobs:
         with:
           global-json-file: global.json
       - run: tests/run.sh
+      - run: tests/verification.sh
+      - run: tests/test-check-verification.py
 
   latest:
     if: github.event_name == 'schedule'

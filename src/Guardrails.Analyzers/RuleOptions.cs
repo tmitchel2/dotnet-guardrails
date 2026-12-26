@@ -16,7 +16,7 @@ internal static class RuleOptions
         return options.GetProperty("GuardrailsRulesDirectory");
     }
 
-    private static string GetProperty(this AnalyzerConfigOptions options, string name)
+    public static string GetProperty(this AnalyzerConfigOptions options, string name)
     {
         return options.TryGetValue("build_property." + name, out var value) ? value : "";
     }

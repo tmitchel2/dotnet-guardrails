@@ -17,6 +17,22 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0011](src/Guardrails.Build/rules/GR0011.md) | Code gives a reason for hiding a warning |
 | [GR0012](src/Guardrails.Build/rules/GR0012.md) | Code has no comments |
 | [GR0013](src/Guardrails.Build/rules/GR0013.md) | Namespaces do not refer to each other in a cycle |
+| [GR0014](src/Guardrails.Build/rules/GR0014.md) | Verification files can be read |
+| [GR0015](src/Guardrails.Build/rules/GR0015.md) | Files in a verified area are in the ledger |
+| [GR0016](src/Guardrails.Build/rules/GR0016.md) | Files are in the ledger once |
+| [GR0017](src/Guardrails.Build/rules/GR0017.md) | Files in the ledger exist |
+| [GR0018](src/Guardrails.Build/rules/GR0018.md) | Complete areas have nothing to do |
+| [GR0019](src/Guardrails.Build/rules/GR0019.md) | Trusted files have no logic |
+| [GR0020](src/Guardrails.Build/rules/GR0020.md) | Proved files are generated |
+| [GR0021](src/Guardrails.Build/rules/GR0021.md) | Verified files have the evidence that their group needs |
+| [GR0022](src/Guardrails.Build/rules/GR0022.md) | Verified files are tried with faults |
+| [GR0023](src/Guardrails.Build/rules/GR0023.md) | Fault results are for the current file |
+| [GR0024](src/Guardrails.Build/rules/GR0024.md) | Missed faults have a reason |
+| [GR0025](src/Guardrails.Build/rules/GR0025.md) | Verification does not get weaker |
+| [GR0026](src/Guardrails.Build/rules/GR0026.md) | Tests named as evidence exist |
+| [GR0027](src/Guardrails.Build/rules/GR0027.md) | Tolerances say where they come from. Off by default |
+
+GR0014 to GR0027 are for a repository that keeps a [verification ledger](src/Guardrails.Build/rules/VERIFICATION.md), and say nothing in others.
 
 The latest .NET version is written in [Versions.props](src/Guardrails.Build/Sdk/Versions.props), so builds never look it up online.
 
@@ -57,7 +73,7 @@ The package is an MSBuild SDK, because an ordinary package loads too late to set
 `global.json`:
 
 ```json
-{ "msbuild-sdks": { "Guardrails.Build": "0.5.0" } }
+{ "msbuild-sdks": { "Guardrails.Build": "0.6.0" } }
 ```
 
 `Directory.Build.props` has `<Import Project="Sdk.props" Sdk="Guardrails.Build" />`, and `Directory.Build.targets` has `<Import Project="Sdk.targets" Sdk="Guardrails.Build" />`.
