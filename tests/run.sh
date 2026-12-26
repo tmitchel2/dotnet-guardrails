@@ -16,6 +16,9 @@ cd "$WORK"
 dotnet pack guardrails/src/Guardrails.Build/Guardrails.Build.csproj -o feed "${FLAGS[@]}" >pack.log 2>&1 || { cat pack.log; exit 1; }
 
 # case <name> <expected rules, or "none"> <project properties> [build arguments...]
+# CONFIG is the project's .editorconfig, and CODE its source.
+CONFIG=''
+CODE='namespace App; public static class Program { }'
 case_() {
   local name=$1 expected=$2 properties=$3; shift 3
   local mode dir import log actual status
@@ -25,18 +28,19 @@ case_() {
       import='Project="../guardrails/src/Guardrails.Build/Sdk/Sdk.X"'
     else
       import='Project="Sdk.X" Sdk="Guardrails.Build"'
-      echo '{ "msbuild-sdks": { "Guardrails.Build": "0.1.0" } }' >"$dir/global.json"
+      echo '{ "msbuild-sdks": { "Guardrails.Build": "0.2.0" } }' >"$dir/global.json"
       echo '<configuration><packageSources><add key="local" value="../feed" /></packageSources></configuration>' >"$dir/nuget.config"
     fi
     echo "<Project><Import ${import/Sdk.X/Sdk.props} /></Project>" >"$dir/Directory.Build.props"
     echo "<Project><Import ${import/Sdk.X/Sdk.targets} /></Project>" >"$dir/Directory.Build.targets"
     echo "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup>$properties</PropertyGroup></Project>" >"$dir/App.csproj"
-    echo 'namespace App; public static class Program { }' >"$dir/Program.cs"
+    printf '%s\n' "$CODE" >"$dir/Program.cs"
+    printf 'root = true\n\n%s\n' "$CONFIG" >"$dir/.editorconfig"
     (
       log="$dir/build.log"; status=0
       cd "$dir"
       dotnet build "${FLAGS[@]}" "$@" >"$log" 2>&1 || status=$?
-      actual=$(grep -oE 'error GR[0-9]{4}' "$log" | grep -v GR0000 | sed 's/error //' | sort -u | paste -sd, - || true)
+      actual=$(grep -oE 'error [A-Z]+[0-9]{4}' "$log" | grep -v GR0000 | sed 's/error //' | sort -u | paste -sd, - || true)
       # The build must succeed exactly when no rule is expected.
       succeeded=no; [ $status = 0 ] && succeeded=yes
       wanted=no; [ "$expected" = none ] && wanted=yes
@@ -73,6 +77,42 @@ wait
 case_ analysis-off GR0003 "$LATEST<RunAnalyzers>false</RunAnalyzers>" $SDK
 case_ suppressed none "$LATEST<RunAnalyzers>false</RunAnalyzers><GuardrailsSuppress>GR0003</GuardrailsSuppress>" $SDK
 case_ all GR0001,GR0002,GR0003 '<TargetFramework>net10.0</TargetFramework><TreatWarningsAsErrors>false</TreatWarningsAsErrors>' -p:GuardrailsMinimumSdkVersion=99.0.100
+wait
+
+case_ recommended GR0004 "$LATEST<AnalysisLevel>latest-Recommended</AnalysisLevel>" $SDK
+case_ old-level GR0004 "$LATEST<AnalysisLevel>10.0-all</AnalysisLevel>" $SDK
+case_ weak-category GR0004 "$LATEST<AnalysisModeSecurity>None</AnalysisModeSecurity>" $SDK
+wait
+case_ level-and-mode none "$LATEST<AnalysisLevel>latest</AnalysisLevel><AnalysisMode>All</AnalysisMode>" $SDK
+case_ no-style GR0005 "$LATEST<EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>" $SDK
+case_ no-style-level GR0005 "$LATEST<AnalysisLevelStyle></AnalysisLevelStyle>" $SDK
+case_ no-nullable GR0006 "$LATEST<Nullable>disable</Nullable>" $SDK
+wait
+case_ no-warn GR0007 "$LATEST<NoWarn>\$(NoWarn);CA1000,CA1001</NoWarn>" $SDK
+case_ not-as-errors GR0007 "$LATEST<WarningsNotAsErrors>NU1901</WarningsNotAsErrors>" $SDK
+case_ allowed-no-warn none "$LATEST<NoWarn>\$(NoWarn);NU5104</NoWarn><GuardrailsAllowedNoWarn>NU5104</GuardrailsAllowedNoWarn>" $SDK
+wait
+case_ no-audit GR0009 "$LATEST<NuGetAuditMode>direct</NuGetAuditMode>" $SDK
+CONFIG=$'[*.cs]\n# CA1000: Static members\ndotnet_diagnostic.CA1000.severity = none' case_ weak-rule GR0008 "$LATEST" $SDK
+CONFIG=$'[*.cs]\ncsharp_prefer_braces = true:silent' case_ weak-option GR0008 "$LATEST" $SDK
+wait
+CONFIG=$'[*.cs]\n# Reason: testing.\ndotnet_diagnostic.CA1000.severity = none\ncsharp_prefer_braces = true:silent' case_ explained none "$LATEST" $SDK
+CONFIG=$'[*.cs]\n# Reason: testing.\ndotnet_diagnostic.CA1000.severity = none\n\ndotnet_diagnostic.CA1001.severity = none' case_ partly-explained GR0008 "$LATEST" $SDK
+CONFIG=$'[*.cs]\ndotnet_diagnostic.CA1000.severity = none' case_ several-problems GR0004,GR0008 "$LATEST<AnalysisLevel>latest</AnalysisLevel>" $SDK
+wait
+CONFIG=$'[*.cs]\ndotnet_diagnostic.CA1000.severity = error\ncsharp_prefer_braces = true:warning' case_ strong none "$LATEST" $SDK
+wait
+
+# What the settings do: rules that Recommended leaves out are errors, and test projects have their exceptions.
+CODE=$'namespace App;\n\npublic static class Program\n{\n    public static async System.Threading.Tasks.Task RunAsync()\n    {\n        await System.Threading.Tasks.Task.Delay(1);\n    }\n}'
+case_ all-rules CA2007 "$LATEST" $SDK
+case_ test-project none "$LATEST<IsTestProject>true</IsTestProject>" $SDK
+CODE=$'using System.IO;\n\nnamespace App;\n\npublic static class Program\n{\n}' case_ style-rules IDE0005 "$LATEST" $SDK
+wait
+
+# Guardrails gives a reason for each of its own exceptions.
+CODE='namespace App; public static class Program { }'
+CONFIG="$(grep -hvE '^(is_global|global_level)' "$ROOT"/src/Guardrails.Build/Sdk/*.globalconfig)" case_ own-exceptions none "$LATEST" $SDK
 wait
 
 [ ! -e "$WORK/failed" ]

@@ -7,10 +7,18 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0001](src/Guardrails.Build/rules/GR0001.md) | Projects target the latest .NET, or later |
 | [GR0002](src/Guardrails.Build/rules/GR0002.md) | The build uses a current SDK |
 | [GR0003](src/Guardrails.Build/rules/GR0003.md) | Analyzers and warnings as errors are on |
+| [GR0004](src/Guardrails.Build/rules/GR0004.md) | Every Microsoft rule is on (`latest-all`) |
+| [GR0005](src/Guardrails.Build/rules/GR0005.md) | The build checks code style |
+| [GR0006](src/Guardrails.Build/rules/GR0006.md) | Nullable reference types are on |
+| [GR0007](src/Guardrails.Build/rules/GR0007.md) | `NoWarn` and `WarningsNotAsErrors` hide nothing |
+| [GR0008](src/Guardrails.Build/rules/GR0008.md) | Config files give a reason for weakening a rule |
+| [GR0009](src/Guardrails.Build/rules/GR0009.md) | Packages are checked for known vulnerabilities |
 
 The latest .NET version is written in [Versions.props](src/Guardrails.Build/Sdk/Versions.props), so builds never look it up online.
 
-It also turns on nullable reference types, the latest C# version, the recommended .NET analyzers and code style checks. A project can override these defaults.
+Guardrails sets everything these rules ask for, so a new project needs no settings of its own. A rule reports a project that weakens one.
+
+A few Microsoft rules are off, with reasons, in [Guardrails.globalconfig](src/Guardrails.Build/Sdk/Guardrails.globalconfig) and, for test projects, [Guardrails.Tests.globalconfig](src/Guardrails.Build/Sdk/Guardrails.Tests.globalconfig). A repository's `.editorconfig` can turn them back on.
 
 ## Use it as a submodule
 
@@ -43,7 +51,7 @@ The package is an MSBuild SDK, because an ordinary package loads too late to set
 `global.json`:
 
 ```json
-{ "msbuild-sdks": { "Guardrails.Build": "0.1.0" } }
+{ "msbuild-sdks": { "Guardrails.Build": "0.2.0" } }
 ```
 
 `Directory.Build.props` has `<Import Project="Sdk.props" Sdk="Guardrails.Build" />`, and `Directory.Build.targets` has `<Import Project="Sdk.targets" Sdk="Guardrails.Build" />`.

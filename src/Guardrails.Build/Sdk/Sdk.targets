@@ -4,6 +4,20 @@
     <GuardrailsRulesDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'rules'))</GuardrailsRulesDirectory>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Not GlobalAnalyzerConfigFiles, which has already been read by this point. IsTestProject is not known any earlier. -->
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)Guardrails.Tests.globalconfig" Condition="'$(IsTestProject)' == 'true'" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- A line that weakens analysis: a low severity, on its own or at the end of an option, or code marked as generated. -->
+    <_GuardrailsWeakSeverity>(?:none|silent|suggestion|refactoring)\b</_GuardrailsWeakSeverity>
+    <_GuardrailsWeakLine>[ \t]*(?:dotnet_\S+\.severity[ \t]*=[ \t]*$(_GuardrailsWeakSeverity)|(?:dotnet|csharp)_\w+[ \t]*=[^\r\n#]*:$(_GuardrailsWeakSeverity)|generated_code[ \t]*=[ \t]*true)</_GuardrailsWeakLine>
+    <!-- A "# Reason:" comment covers the settings directly under it, up to a blank line, another comment or a section. -->
+    <_GuardrailsReasonAbove>^[ \t]*#[ \t]*Reason:[ \t]*\w[^\n]*\n(?:[ \t]*[^\s#\[][^\n]*\n)*</_GuardrailsReasonAbove>
+    <_GuardrailsUnexplained>(?im)(?&lt;!$(_GuardrailsReasonAbove))^$(_GuardrailsWeakLine)</_GuardrailsUnexplained>
+  </PropertyGroup>
+
   <Target Name="GuardrailsCheck" Condition="'$(DesignTimeBuild)' != 'true'">
     <!--
       Only .NET targets count, not netstandard or .NET Framework. A project with several targets
@@ -20,6 +34,45 @@
       <_GuardrailsLatestTarget Include="@(_GuardrailsNetTarget)" Condition="'%(IsLatest)' == 'true'" />
     </ItemGroup>
 
+    <!-- AnalysisLevel may name the mode ("latest-all") or leave it to AnalysisMode. A category can override both, for itself. -->
+    <PropertyGroup>
+      <_GuardrailsLevel>$(AnalysisLevel.ToLowerInvariant())</_GuardrailsLevel>
+      <_GuardrailsLevel Condition="!$(_GuardrailsLevel.Contains('-'))">$(_GuardrailsLevel)-$(AnalysisMode.ToLowerInvariant())</_GuardrailsLevel>
+    </PropertyGroup>
+    <ItemGroup>
+      <_GuardrailsCategory Include="Design" Mode="$(AnalysisModeDesign)" Level="$(AnalysisLevelDesign)" />
+      <_GuardrailsCategory Include="Documentation" Mode="$(AnalysisModeDocumentation)" Level="$(AnalysisLevelDocumentation)" />
+      <_GuardrailsCategory Include="Globalization" Mode="$(AnalysisModeGlobalization)" Level="$(AnalysisLevelGlobalization)" />
+      <_GuardrailsCategory Include="Interoperability" Mode="$(AnalysisModeInteroperability)" Level="$(AnalysisLevelInteroperability)" />
+      <_GuardrailsCategory Include="Maintainability" Mode="$(AnalysisModeMaintainability)" Level="$(AnalysisLevelMaintainability)" />
+      <_GuardrailsCategory Include="Naming" Mode="$(AnalysisModeNaming)" Level="$(AnalysisLevelNaming)" />
+      <_GuardrailsCategory Include="Performance" Mode="$(AnalysisModePerformance)" Level="$(AnalysisLevelPerformance)" />
+      <_GuardrailsCategory Include="Reliability" Mode="$(AnalysisModeReliability)" Level="$(AnalysisLevelReliability)" />
+      <_GuardrailsCategory Include="Security" Mode="$(AnalysisModeSecurity)" Level="$(AnalysisLevelSecurity)" />
+      <_GuardrailsCategory Include="SingleFile" Mode="$(AnalysisModeSingleFile)" Level="$(AnalysisLevelSingleFile)" />
+      <_GuardrailsCategory Include="Style" Mode="$(AnalysisModeStyle)" Level="$(AnalysisLevelStyle)" />
+      <_GuardrailsCategory Include="Usage" Mode="$(AnalysisModeUsage)" Level="$(AnalysisLevelUsage)" />
+      <_GuardrailsWeakCategory Include="@(_GuardrailsCategory)" Condition="'%(Mode)' != '' and '%(Mode)' != 'all'" />
+      <_GuardrailsWeakCategory Include="@(_GuardrailsCategory)" Condition="'%(Level)' != '' and '%(Level)' != 'latest-all' and '%(Level)' != 'preview-all'" />
+    </ItemGroup>
+
+    <!-- 1701 and 1702 are the SDK's own. -->
+    <ItemGroup>
+      <_GuardrailsHidden Include="$([MSBuild]::Unescape($(NoWarn.Replace(',', ';'))));$([MSBuild]::Unescape($(WarningsNotAsErrors.Replace(',', ';'))))" />
+      <_GuardrailsHidden Remove="1701;1702;$(GuardrailsAllowedNoWarn)" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <_GuardrailsConfig Include="@(EditorConfigFiles->'%(FullPath)')" />
+      <!-- EditorConfigFiles is empty during restore. Finding the nearest one here reports it along with everything else. -->
+      <_GuardrailsConfig Include="$([MSBuild]::GetPathOfFileAbove('.editorconfig', '$(MSBuildProjectDirectory)'))" Exclude="@(_GuardrailsConfig)" />
+      <_GuardrailsConfig Remove="$(MSBuildThisFileDirectory)*.globalconfig" />
+      <_GuardrailsConfig>
+        <Unexplained>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), $(_GuardrailsUnexplained)).Value.Trim())</Unexplained>
+      </_GuardrailsConfig>
+      <_GuardrailsWeakConfig Include="@(_GuardrailsConfig)" Condition="'%(Unexplained)' != ''" />
+    </ItemGroup>
+
     <ItemGroup>
       <_GuardrailsViolation Include="GR0001" Condition="'@(_GuardrailsNetTarget)' != '' and '@(_GuardrailsLatestTarget)' == ''">
         <Problem>The target framework is older than the latest .NET, $(GuardrailsTargetFramework).</Problem>
@@ -29,9 +82,33 @@
         <Problem>This build uses .NET SDK $(NETCoreSdkVersion), but $(GuardrailsMinimumSdkVersion) or later is required.</Problem>
         <Fix>Update global.json, and install that SDK.</Fix>
       </_GuardrailsViolation>
-      <_GuardrailsViolation Include="GR0003" Condition="'$(RunAnalyzers)' == 'false' or '$(RunAnalyzersDuringBuild)' == 'false' or '$(EnableNETAnalyzers)' == 'false' or '$(TreatWarningsAsErrors)' != 'true'">
+      <_GuardrailsViolation Include="GR0003" Condition="'$(RunAnalyzers)' == 'false' or '$(RunAnalyzersDuringBuild)' == 'false' or '$(EnableNETAnalyzers)' == 'false' or '$(TreatWarningsAsErrors)' != 'true' or '$(CodeAnalysisTreatWarningsAsErrors)' == 'false'">
         <Problem>Analyzers, or warnings as errors, are turned off.</Problem>
         <Fix>Remove the override, and fix what is then reported.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0004" Condition="('$(_GuardrailsLevel)' != 'latest-all' and '$(_GuardrailsLevel)' != 'preview-all') or '@(_GuardrailsWeakCategory)' != ''">
+        <Problem>Not every Microsoft analysis rule is on: AnalysisLevel is '$(AnalysisLevel)', AnalysisMode is '$(AnalysisMode)', and these categories are set apart: '@(_GuardrailsWeakCategory, ', ')'.</Problem>
+        <Fix>Remove AnalysisLevel and AnalysisMode settings, so that latest-all applies.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0005" Condition="'$(EnforceCodeStyleInBuild)' != 'true' or '$(AnalysisLevelStyle)$(AnalysisModeStyle)' == '' or '$(GenerateDocumentationFile)' != 'true'">
+        <Problem>Code style is not checked by the build.</Problem>
+        <Fix>Remove the EnforceCodeStyleInBuild, AnalysisLevelStyle and GenerateDocumentationFile settings.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0006" Condition="'$(Nullable)' != 'enable'">
+        <Problem>Nullable reference types are not fully on: Nullable is '$(Nullable)'.</Problem>
+        <Fix>Remove the Nullable setting, and fix what is then reported.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0007" Condition="'@(_GuardrailsHidden)' != ''">
+        <Problem>NoWarn or WarningsNotAsErrors hides: @(_GuardrailsHidden, ', ').</Problem>
+        <Fix>Remove them, and fix what is then reported.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0008" Condition="'@(_GuardrailsWeakConfig)' != ''">
+        <Problem>Rules are weakened without a reason. The first in each file: @(_GuardrailsWeakConfig->'%(FullPath): %(Unexplained)', ', ').</Problem>
+        <Fix>Delete each such line, or put a "# Reason:" comment above it.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0009" Condition="'$(NuGetAudit)' != 'true' or '$(NuGetAuditMode)' != 'all' or '$(NuGetAuditLevel)' != 'low'">
+        <Problem>Packages are not fully checked for known vulnerabilities.</Problem>
+        <Fix>Remove the NuGetAudit settings.</Fix>
       </_GuardrailsViolation>
       <!-- Every rule is on unless it is opted out of here. -->
       <_GuardrailsViolation Remove="$(GuardrailsSuppress)" />

@@ -1,5 +1,5 @@
 <Project>
-  <!-- Import from Directory.Build.props. These are defaults: a project can override any of them. -->
+  <!-- Import from Directory.Build.props. Each setting has a rule in Sdk.targets that reports a project that weakens it. -->
   <Import Project="$(MSBuildThisFileDirectory)Versions.props" />
 
   <PropertyGroup>
@@ -15,11 +15,15 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
-    <AnalysisLevel>latest-Recommended</AnalysisLevel>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <!-- Until .NET 12, AnalysisLevel leaves the code style rules at their defaults unless this is set too. -->
+    <AnalysisLevelStyle>latest-all</AnalysisLevelStyle>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- Checking for unused usings needs the documentation file. That turns on CS1591, which asks for a comment on every public member. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <!-- Checking for unused usings needs the documentation file. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,15 @@
+# Further exceptions, for test projects only.
+is_global = true
+global_level = -1
+
+# Reason: test frameworks need test classes to be public.
+dotnet_diagnostic.CA1515.severity = none
+
+# Reason: tests have no synchronization context to deadlock on.
+dotnet_diagnostic.CA2007.severity = none
+
+# Reason: mocks and short-lived objects in a test do not hold on to resources that matter.
+dotnet_diagnostic.CA2000.severity = none
+
+# Reason: test data does not need secure randomness.
+dotnet_diagnostic.CA5394.severity = none

@@ -1,7 +1,16 @@
-# Leaves the namespace style to each repository, which can choose one in .editorconfig.
-# Otherwise the built-in default would reject file-scoped namespaces.
+# The exceptions to "every Microsoft rule is on". A repository's .editorconfig overrides these.
 is_global = true
 global_level = -1
 
+# Reason: whether namespaces are block or file scoped is for each repository to choose.
 dotnet_diagnostic.IDE0160.severity = none
 dotnet_diagnostic.IDE0161.severity = none
+
+# Reason: nullable reference types, which GR0006 requires, already report null arguments at compile time.
+dotnet_diagnostic.CA1062.severity = none
+
+# Reason: fluent APIs return values that are meant to be ignored, so nearly every report is noise.
+dotnet_diagnostic.IDE0058.severity = none
+
+# Reason: a comment on every public member is a documentation policy, not a defect.
+dotnet_diagnostic.CS1591.severity = none
