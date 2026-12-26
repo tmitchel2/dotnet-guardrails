@@ -1,45 +1,10 @@
 <Project InitialTargets="GuardrailsCheck">
   <!-- Import from Directory.Build.targets. The checks run first, before restore, so their advice is what is seen. -->
-  <PropertyGroup>
-    <GuardrailsRulesDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'rules'))</GuardrailsRulesDirectory>
-  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)Analyzers.targets" />
 
   <ItemGroup>
     <!-- Not GlobalAnalyzerConfigFiles, which has already been read by this point. IsTestProject is not known any earlier. -->
     <EditorConfigFiles Include="$(MSBuildThisFileDirectory)Guardrails.Tests.globalconfig" Condition="'$(IsTestProject)' == 'true'" />
-  </ItemGroup>
-
-  <!--
-    GR0014 to GR0027 check a repository's verification ledger. They have nothing to say until GuardrailsVerificationDirectory
-    is set to the folder that has it, and GuardrailsRepositoryDirectory to the folder that its paths start from.
-  -->
-  <PropertyGroup Condition="'$(GuardrailsVerificationDirectory)' != ''">
-    <GuardrailsVerificationDirectory>$([MSBuild]::NormalizeDirectory('$(GuardrailsVerificationDirectory)'))</GuardrailsVerificationDirectory>
-    <GuardrailsRepositoryDirectory Condition="'$(GuardrailsRepositoryDirectory)' != ''">$([MSBuild]::NormalizeDirectory('$(GuardrailsRepositoryDirectory)'))</GuardrailsRepositoryDirectory>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(GuardrailsVerificationDirectory)' != ''">
-    <_GuardrailsVerificationFile Include="AREAS.csv;LEDGER.csv;FAULTS.csv;BASELINE.json" />
-    <!-- One that does not exist is left out, as the compiler would stop at it. GR0014 reports it instead. -->
-    <AdditionalFiles Include="@(_GuardrailsVerificationFile->'$(GuardrailsVerificationDirectory)%(Identity)'->Exists())" />
-    <CompilerVisibleProperty Include="GuardrailsVerificationDirectory" />
-    <CompilerVisibleProperty Include="GuardrailsRepositoryDirectory" />
-    <CompilerVisibleProperty Include="ProjectDir" />
-  </ItemGroup>
-
-  <!-- GR0012 onwards need an analyzer. The package has it built, and a submodule builds it from source. -->
-  <PropertyGroup>
-    <_GuardrailsAnalyzer>$(MSBuildThisFileDirectory)../analyzers/Guardrails.Analyzers.dll</_GuardrailsAnalyzer>
-    <!-- With commas, because a semicolon would start a comment in the file that gives this to the analyzer. -->
-    <GuardrailsSuppressedRules>$([System.Text.RegularExpressions.Regex]::Replace('$(GuardrailsSuppress)', '[\s;]+', ','))</GuardrailsSuppressedRules>
-    <!-- To build and test a change to a verified file before trying its faults again. check-verification.py does not allow for it. -->
-    <GuardrailsSuppressedRules Condition="'$(GuardrailsFaultsPending)' == 'true'">$(GuardrailsSuppressedRules),GR0022,GR0023</GuardrailsSuppressedRules>
-  </PropertyGroup>
-  <ItemGroup>
-    <CompilerVisibleProperty Include="GuardrailsSuppressedRules" />
-    <CompilerVisibleProperty Include="GuardrailsRulesDirectory" />
-    <Analyzer Include="$(_GuardrailsAnalyzer)" Condition="Exists('$(_GuardrailsAnalyzer)')" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../../Guardrails.Analyzers/Guardrails.Analyzers.csproj" Condition="!Exists('$(_GuardrailsAnalyzer)')"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <PropertyGroup>

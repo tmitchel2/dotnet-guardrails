@@ -11,6 +11,12 @@ In `Directory.Build.props`:
 <GuardrailsVerificationDirectory>$(MSBuildThisFileDirectory)verification</GuardrailsVerificationDirectory>
 ```
 
+A repository that keeps its own build settings can have only these rules. Import `Sdk/Analyzers.targets` instead of `Sdk.props` and `Sdk.targets`, and opt out of the two other rules in it:
+
+```xml
+<GuardrailsSuppress>GR0012;GR0013</GuardrailsSuppress>
+```
+
 ## The files
 
 Paths start from `GuardrailsRepositoryDirectory`, with `/` between folders.

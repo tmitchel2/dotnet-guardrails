@@ -45,6 +45,11 @@ public static class Check
             throw new InvalidOperationException();
         }
     }
+
+    public static void IsLessThan(double upperBound, double value)
+    {
+        AreEqual(1, value < upperBound ? 1 : 0, 0);
+    }
 }
 
 public static class SumTests
@@ -142,9 +147,14 @@ SETUP=left_out case_ left-out GR0025 "$VERIFIED" $SDK
 SETUP=line_endings case_ line-endings none "$VERIFIED" $SDK
 wait
 SETUP=missed case_ no-ledger-rule none "$VERIFIED<GuardrailsSuppress>GR0024</GuardrailsSuppress>" $SDK
+OWN="${VERIFIED/$LATEST/<TargetFramework>net11.0</TargetFramework><TreatWarningsAsErrors>true</TreatWarningsAsErrors><Nullable>enable</Nullable><GuardrailsSuppress>GR0012;GR0013</GuardrailsSuppress>}"
+TARGETS=Analyzers.targets SETUP=good case_ own-settings none "$OWN" $SDK
+TARGETS=Analyzers.targets SETUP=missed case_ own-settings-missed GR0024 "$OWN" $SDK
+wait
 CONFIG+=$'\ndotnet_diagnostic.GR0027.severity = warning'
 SETUP=good case_ sourced none "$VERIFIED" $SDK
 broken no-source GR0027 Tests.cs 'Half(2), 0)' 'Half(2), 1e-3)'
+broken no-source-for-bound GR0027 Tests.cs 'AreEqual(1, Formula.Half(2), 0);' 'IsLessThan(1e-3, Math.Abs(Formula.Half(2) - 1));'
 broken empty-source GR0027 Tests.cs 'Rounding: one division' ' '
 wait
 

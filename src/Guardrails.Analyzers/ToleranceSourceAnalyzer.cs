@@ -72,11 +72,18 @@ public sealed class ToleranceSourceAnalyzer : DiagnosticAnalyzer
         var tolerance = operation switch
         {
             IArgumentOperation { ArgumentKind: ArgumentKind.Explicit, Parameter: { } parameter } argument when s_parameters.Contains(parameter.Name) && IsNumeric(parameter.Type) => argument.Value,
+            IArgumentOperation { Parameter: { Name: "upperBound" }, Parent: IInvocationOperation call } bound when IsBoundOnDifference(call) => bound.Value,
             IBinaryOperation { OperatorKind: BinaryOperatorKind.LessThan or BinaryOperatorKind.LessThanOrEqual } less when IsDistance(less.LeftOperand) => less.RightOperand,
             IBinaryOperation { OperatorKind: BinaryOperatorKind.GreaterThan or BinaryOperatorKind.GreaterThanOrEqual } greater when IsDistance(greater.RightOperand) => greater.LeftOperand,
             _ => null,
         };
         return tolerance?.ConstantValue is { HasValue: true, Value: 0 or 0.0 or 0.0f } ? null : tolerance;
+    }
+
+    private static bool IsBoundOnDifference(IInvocationOperation call)
+    {
+        return call.TargetMethod.Name is "IsLessThan" or "IsLessThanOrEqualTo"
+            && call.Arguments.Any(argument => argument.Parameter?.Name == "value" && IsDistance(argument.Value));
     }
 
     private static bool IsNumeric(ITypeSymbol type)

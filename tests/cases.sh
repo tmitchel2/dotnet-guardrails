@@ -25,6 +25,8 @@ CODE='namespace App; public static class Program { }'
 EXTRA=''
 # SETUP is run in the project's folder before it is built, to add more files.
 SETUP=:
+# TARGETS is what the project imports. Without Sdk.targets, it does not import Sdk.props either.
+TARGETS=Sdk.targets
 case_() {
   local name=$1 expected=$2 properties=$3; shift 3
   local mode dir import log actual status
@@ -37,8 +39,8 @@ case_() {
       echo '{ "msbuild-sdks": { "Guardrails.Build": "0.6.0" } }' >"$dir/global.json"
       echo '<configuration><packageSources><add key="local" value="../feed" /></packageSources></configuration>' >"$dir/nuget.config"
     fi
-    echo "<Project><Import ${import/Sdk.X/Sdk.props} /></Project>" >"$dir/Directory.Build.props"
-    echo "<Project><Import ${import/Sdk.X/Sdk.targets} /></Project>" >"$dir/Directory.Build.targets"
+    [ $TARGETS != Sdk.targets ] || echo "<Project><Import ${import/Sdk.X/Sdk.props} /></Project>" >"$dir/Directory.Build.props"
+    echo "<Project><Import ${import/Sdk.X/$TARGETS} /></Project>" >"$dir/Directory.Build.targets"
     echo "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup>$properties</PropertyGroup>$EXTRA</Project>" >"$dir/App.csproj"
     printf '%s\n' "$CODE" >"$dir/Program.cs"
     printf 'root = true\n\n%s\n' "$CONFIG" >"$dir/.editorconfig"

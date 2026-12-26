@@ -1,6 +1,6 @@
 # Working on dotnet-guardrails
 
-- `src/Guardrails.Build/Sdk`: the settings (`Sdk.props`) and checks (`Sdk.targets`). The submodule and the package use these same files.
+- `src/Guardrails.Build/Sdk`: the settings (`Sdk.props`) and checks (`Sdk.targets`, and `Analyzers.targets` for those that need an analyzer). The submodule and the package use these same files.
 - `src/Guardrails.Analyzers`: rules that need to read C# code. A submodule builds it from source, and the package includes it built.
 - `src/Guardrails.Build/rules`: one page per rule, included in the package.
 - `src/Guardrails.Build/tools`: what a verification ledger needs beyond the compiler, included in the package.
