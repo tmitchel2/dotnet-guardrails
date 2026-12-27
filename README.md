@@ -35,6 +35,7 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0029](src/Guardrails.Build/rules/GR0029.md) | Code does not use what the repository bans, in `BANNED.csv` |
 | [GR0030](src/Guardrails.Build/rules/GR0030.md) | Each type has a file with its name |
 | [GR0031](src/Guardrails.Build/rules/GR0031.md) | Code does not hide rules that are settled for the whole repository |
+| [GR0032](src/Guardrails.Build/rules/GR0032.md) | Projects refer to each project that they use |
 
 GR0014 to GR0027 are for a repository that keeps a [verification ledger](src/Guardrails.Build/rules/VERIFICATION.md), and say nothing in others.
 

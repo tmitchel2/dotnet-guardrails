@@ -153,6 +153,10 @@
         <Problem>Code hides a rule that is settled for the whole repository. The first in each file: @(_GuardrailsHidingSettledCode->'%(FullPath): %(HidesSettled)', ', ').</Problem>
         <Fix>Delete it, and fix what is then reported.</Fix>
       </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0032" Condition="'$(DisableTransitiveProjectReferences)' != 'true'">
+        <Problem>The project can use projects that it does not refer to.</Problem>
+        <Fix>Remove the DisableTransitiveProjectReferences setting, and refer to each project that is used.</Fix>
+      </_GuardrailsViolation>
       <!-- Every rule is on unless it is opted out of here. -->
       <_GuardrailsViolation Remove="$(GuardrailsSuppress)" />
     </ItemGroup>

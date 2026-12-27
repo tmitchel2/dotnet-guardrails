@@ -66,7 +66,8 @@ text = text.replace("<TargetFramework>net11.0</TargetFramework>", """<TargetFram
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <NoWarn>$(NoWarn);CA1000</NoWarn>
     <NuGetAudit>false</NuGetAudit>
-    <Features></Features>""")
+    <Features></Features>
+    <DisableTransitiveProjectReferences>false</DisableTransitiveProjectReferences>""")
 text = text.replace("<Nullable>enable</Nullable>", "<Nullable>disable</Nullable>")
 open(path, "w").write(text)
 PY
@@ -205,7 +206,7 @@ vanilla() {
   echo 'Console.WriteLine(Environment.Version);' >App/Program.cs
   expect 'without the greeting' none && works 'without the greeting, runs' || return 0
   break_settings
-  expect 'settings broken' GR0001,GR0003,GR0004,GR0005,GR0006,GR0007,GR0008,GR0009,GR0010
+  expect 'settings broken' GR0001,GR0003,GR0004,GR0005,GR0006,GR0007,GR0008,GR0009,GR0010,GR0032
   fix_settings
   expect 'settings fixed' none
   break_hiding
