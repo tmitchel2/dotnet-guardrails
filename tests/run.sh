@@ -48,7 +48,7 @@ CONFIG=$'[*.cs]\ndotnet_diagnostic.CA1000.severity = error\ncsharp_prefer_braces
 wait
 
 # What the settings do: rules that Recommended leaves out are errors, and test projects have their exceptions.
-CODE=$'namespace App;\n\npublic static class Program\n{\n    public static async System.Threading.Tasks.Task RunAsync()\n    {\n        await System.Threading.Tasks.Task.Delay(1);\n    }\n}'
+CODE=$'namespace App;\n\npublic static class Program\n{\n    public static async System.Threading.Tasks.Task RunAsync()\n    {\n        await System.Threading.Tasks.Task.Delay(System.TimeSpan.Zero, System.TimeProvider.System);\n    }\n}'
 case_ all-rules CA2007 "$LATEST" $SDK
 case_ test-project none "$LATEST<IsTestProject>true</IsTestProject>" $SDK
 CODE=$'using System.IO;\n\nnamespace App;\n\npublic static class Program\n{\n}' case_ style-rules IDE0005 "$LATEST" $SDK

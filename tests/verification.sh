@@ -147,7 +147,7 @@ SETUP=left_out case_ left-out GR0025 "$VERIFIED" $SDK
 SETUP=line_endings case_ line-endings none "$VERIFIED" $SDK
 wait
 SETUP=missed case_ no-ledger-rule none "$VERIFIED<GuardrailsSuppress>GR0024</GuardrailsSuppress>" $SDK
-OWN="${VERIFIED/$LATEST/<TargetFramework>net11.0</TargetFramework><TreatWarningsAsErrors>true</TreatWarningsAsErrors><Nullable>enable</Nullable><GuardrailsSuppress>GR0012;GR0013</GuardrailsSuppress>}"
+OWN="${VERIFIED/$LATEST/<TargetFramework>net11.0</TargetFramework><TreatWarningsAsErrors>true</TreatWarningsAsErrors><Nullable>enable</Nullable><GuardrailsSuppress>GR0012;GR0013;GR0028</GuardrailsSuppress>}"
 TARGETS=Analyzers.targets SETUP=good case_ own-settings none "$OWN" $SDK
 TARGETS=Analyzers.targets SETUP=missed case_ own-settings-missed GR0024 "$OWN" $SDK
 wait

@@ -113,6 +113,11 @@ public static class Invoice
     {
         return order?.Total ?? 0;
     }
+
+    public static bool IsLate(DateTimeOffset due)
+    {
+        return DateTimeOffset.UtcNow > due;
+    }
 }
 CS
 }
@@ -138,6 +143,11 @@ public static class Invoice
     public static int GetTotal(Order order)
     {
         return order?.WhatTheCustomerPays ?? 0;
+    }
+
+    public static bool IsLate(DateTimeOffset due, TimeProvider time)
+    {
+        return time?.GetUtcNow() > due;
     }
 }
 CS
@@ -176,7 +186,7 @@ vanilla() {
   expect 'warnings hidden' GR0011
   fix_hiding
   break_code
-  expect 'code broken' GR0012,GR0013
+  expect 'code broken' GR0012,GR0013,GR0028
   fix_code
   expect 'code fixed' none && works 'code fixed, runs' || return 0
 }
