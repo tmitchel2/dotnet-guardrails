@@ -21,6 +21,11 @@
     <_GuardrailsReasonAfter>[^\n]*//[ \t]*Reason:[ \t]*\w</_GuardrailsReasonAfter>
     <_GuardrailsArgument>(?:[^()"]|"(?:[^"\\\n]|\\.)*")</_GuardrailsArgument>
     <_GuardrailsHides>(?m)^[ \t]*#[ \t]*(?:pragma[ \t]+warning|nullable)[ \t]+disable\b(?!$(_GuardrailsReasonAfter))[^\r\n]*|SuppressMessage(?:Attribute)?\s*\((?!$(_GuardrailsArgument)*?\bJustification\s*=\s*"[^"&lt;]*\w)[^\r\n]*</_GuardrailsHides>
+
+    <!-- Code that hides a rule that is settled for the whole repository, or every rule. The rule is the second argument of the attribute. -->
+    <_GuardrailsSettled>(?:GR\d{4}|$([System.Text.RegularExpressions.Regex]::Replace('$(GuardrailsSettledRules)', '[\s;,]+', '|').Trim('|')))\b</_GuardrailsSettled>
+    <_GuardrailsString>"(?:[^"\\\n]|\\.)*"</_GuardrailsString>
+    <_GuardrailsHidesSettled>(?m)^[ \t]*#[ \t]*pragma[ \t]+warning[ \t]+disable\b[ \t]*(?:(?=[\r\n]|//|\z)|(?:[\w \t]+,)*[ \t]*$(_GuardrailsSettled))[^\r\n]*|SuppressMessage(?:Attribute)?\s*\(\s*(?:category\s*:\s*)?$(_GuardrailsString)\s*,\s*(?:checkId\s*:\s*)?"$(_GuardrailsSettled)[^\r\n]*</_GuardrailsHidesSettled>
   </PropertyGroup>
 
   <Target Name="GuardrailsCheck" Condition="'$(DesignTimeBuild)' != 'true'">
@@ -93,8 +98,10 @@
       <_GuardrailsCode Include="@(Compile->'%(FullPath)')" Condition="'%(Compile.Extension)' == '.cs' and Exists('%(Compile.FullPath)')" />
       <_GuardrailsCode>
         <Hides>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), $(_GuardrailsHides)).Value.Trim())</Hides>
+        <HidesSettled>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), $(_GuardrailsHidesSettled)).Value.Trim())</HidesSettled>
       </_GuardrailsCode>
       <_GuardrailsHidingCode Include="@(_GuardrailsCode)" Condition="'%(Hides)' != ''" />
+      <_GuardrailsHidingSettledCode Include="@(_GuardrailsCode)" Condition="'%(HidesSettled)' != ''" />
     </ItemGroup>
 
     <ItemGroup>
@@ -141,6 +148,10 @@
       <_GuardrailsViolation Include="GR0011" Condition="'@(_GuardrailsHidingCode)' != ''">
         <Problem>Code hides warnings without a reason. The first in each file: @(_GuardrailsHidingCode->'%(FullPath): %(Hides)', ', ').</Problem>
         <Fix>Fix what it hides, or give a reason: "// Reason:" at the end of the directive, or a Justification in the attribute.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0031" Condition="'@(_GuardrailsHidingSettledCode)' != ''">
+        <Problem>Code hides a rule that is settled for the whole repository. The first in each file: @(_GuardrailsHidingSettledCode->'%(FullPath): %(HidesSettled)', ', ').</Problem>
+        <Fix>Delete it, and fix what is then reported.</Fix>
       </_GuardrailsViolation>
       <!-- Every rule is on unless it is opted out of here. -->
       <_GuardrailsViolation Remove="$(GuardrailsSuppress)" />

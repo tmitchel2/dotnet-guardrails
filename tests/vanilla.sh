@@ -79,7 +79,7 @@ fix_settings() {
 }
 
 break_hiding() {
-  printf '#pragma warning disable CA1000\nConsole.WriteLine(Environment.Version);\n' >App/Program.cs
+  printf '#pragma warning disable CA1000\n#pragma warning disable CA1707 // Reason: easier to read.\nConsole.WriteLine(Environment.Version);\n' >App/Program.cs
 }
 
 fix_hiding() {
@@ -209,7 +209,7 @@ vanilla() {
   fix_settings
   expect 'settings fixed' none
   break_hiding
-  expect 'warnings hidden' GR0011
+  expect 'warnings hidden' GR0011,GR0031
   fix_hiding
   break_code
   expect 'code broken' GR0012,GR0013,GR0028,GR0029,GR0030

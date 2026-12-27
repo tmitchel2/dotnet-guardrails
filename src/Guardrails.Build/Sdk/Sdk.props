@@ -26,6 +26,8 @@
     <NuGetAuditLevel>low</NuGetAuditLevel>
     <!-- Checking for unused usings needs the documentation file. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Rules that code cannot hide, along with every GR rule. A repository can add to them. -->
+    <GuardrailsSettledRules>CA1707</GuardrailsSettledRules>
   </PropertyGroup>
 
   <ItemGroup>

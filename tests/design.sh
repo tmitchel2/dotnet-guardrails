@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests the rules that keep the design of a repository easy to follow: GR0028 onwards, and that no analyzer can fail unseen.
+# Tests the rules that keep the design of a repository easy to follow: GR0028 to GR0030, and that no analyzer can fail unseen.
 source "$(dirname "${BASH_SOURCE[0]}")/cases.sh"
 
 # An analyzer that crashes
