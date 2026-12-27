@@ -80,7 +80,7 @@ The package is an MSBuild SDK, because an ordinary package loads too late to set
 `global.json`:
 
 ```json
-{ "msbuild-sdks": { "Guardrails.Build": "0.6.0" } }
+{ "msbuild-sdks": { "Guardrails.Build": "0.7.0" } }
 ```
 
 `Directory.Build.props` has `<Import Project="Sdk.props" Sdk="Guardrails.Build" />`, and `Directory.Build.targets` has `<Import Project="Sdk.targets" Sdk="Guardrails.Build" />`.
@@ -107,6 +107,18 @@ Put it in a `PropertyGroup` in a project file for that project, or in `Directory
 Add this to the repository's `AGENTS.md` or `CLAUDE.md`:
 
 > Build errors starting with `GR` come from dotnet-guardrails. Read the page named in the error before editing. Fix the cause; do not suppress a rule without asking.
+
+If you make the same correction twice, see [how to turn it into a rule](src/Guardrails.Build/rules/CORRECTIONS.md).
+
+## Files that a repository can have
+
+All go in its root, and each is only needed once a rule asks for it.
+
+| File | Says | Rule |
+|---|---|---|
+| `REFERENCES.csv` | Which project refers to which | [GR0033](src/Guardrails.Build/rules/GR0033.md) |
+| `BANNED.csv` | What not to use, and what to use instead | [GR0029](src/Guardrails.Build/rules/GR0029.md) |
+| `EXCEPTIONS.csv` | How often code may hide each rule | [GR0034](src/Guardrails.Build/rules/GR0034.md) |
 
 ## Work on this repository
 

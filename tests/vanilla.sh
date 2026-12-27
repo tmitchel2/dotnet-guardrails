@@ -25,7 +25,7 @@ apply() {
     import='Project="$(MSBuildThisFileDirectory)guardrails/src/Guardrails.Build/Sdk/Sdk.X"'
   else
     import='Project="Sdk.X" Sdk="Guardrails.Build"'
-    echo '{ "msbuild-sdks": { "Guardrails.Build": "0.6.0" } }' >global.json
+    echo '{ "msbuild-sdks": { "Guardrails.Build": "0.7.0" } }' >global.json
     echo '<configuration><packageSources><add key="local" value="../feed" /></packageSources></configuration>' >nuget.config
   fi
   echo "<Project><Import ${import/Sdk.X/Sdk.props} /></Project>" >Directory.Build.props

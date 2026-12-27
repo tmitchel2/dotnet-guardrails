@@ -39,7 +39,7 @@ case_() {
       import='Project="../guardrails/src/Guardrails.Build/Sdk/Sdk.X"'
     else
       import='Project="Sdk.X" Sdk="Guardrails.Build"'
-      echo '{ "msbuild-sdks": { "Guardrails.Build": "0.6.0" } }' >"$dir/global.json"
+      echo '{ "msbuild-sdks": { "Guardrails.Build": "0.7.0" } }' >"$dir/global.json"
       echo '<configuration><packageSources><add key="local" value="../feed" /></packageSources></configuration>' >"$dir/nuget.config"
     fi
     [ $TARGETS != Sdk.targets ] || echo "<Project><Import ${import/Sdk.X/Sdk.props} /></Project>" >"$dir/Directory.Build.props"

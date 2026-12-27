@@ -11,4 +11,6 @@
 
 Every rule is on by default, except GR0027, and can be opted out of with `GuardrailsSuppress`.
 
+Before adding a rule, check that nothing stronger would do: see `src/Guardrails.Build/rules/CORRECTIONS.md`.
+
 To add a rule: add a violation to `Sdk.targets` or an analyzer, a page with Why, Fix, Check and Exception, a row in the README, and tests for a project that breaks it, one that does not, and one that opts out. Break and fix it in `tests/vanilla.sh` too.
