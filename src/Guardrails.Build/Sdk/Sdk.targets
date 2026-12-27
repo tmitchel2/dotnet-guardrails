@@ -70,6 +70,9 @@
       <!-- EditorConfigFiles is empty during restore. Finding the nearest one here reports it along with everything else. -->
       <_GuardrailsConfig Include="$([MSBuild]::GetPathOfFileAbove('.editorconfig', '$(MSBuildProjectDirectory)'))" Exclude="@(_GuardrailsConfig)" />
       <_GuardrailsConfig Remove="$(MSBuildThisFileDirectory)*.globalconfig" />
+      <!-- A package brings its own, such as MSTest's. The repository cannot edit those, and chose them by using the package. -->
+      <_GuardrailsPackageConfig Include="@(_GuardrailsConfig)" Condition="'$(NuGetPackageRoot)' != '' and $([System.String]::Copy('%(FullPath)').StartsWith('$(NuGetPackageRoot)'))" />
+      <_GuardrailsConfig Remove="@(_GuardrailsPackageConfig)" />
       <_GuardrailsConfig>
         <Unexplained>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), $(_GuardrailsUnexplained)).Value.Trim())</Unexplained>
       </_GuardrailsConfig>
