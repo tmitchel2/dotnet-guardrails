@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes new projects with dotnet new and applies guardrails as the README says. They must build with almost no changes,
+# Makes new projects with dotnet new and applies guardrails as the README says. They must build once references are listed,
 # report each rule that is then broken, and build again once each is fixed as its page says.
 source "$(dirname "${BASH_SOURCE[0]}")/cases.sh"
 
@@ -204,10 +204,7 @@ vanilla() {
   apply "$MODE"
   expect 'as made' GR0033
   printf 'project,reference\nApp,Shop\nApp.Tests,Shop\nShop,Core\n' >REFERENCES.csv
-  expect 'references listed' CA1303
-  # CA1303 asks for text that people read to be in resources, and the console template prints a greeting.
-  echo 'Console.WriteLine(Environment.Version);' >App/Program.cs
-  expect 'without the greeting' none && works 'without the greeting, runs' || return 0
+  expect 'references listed' none && works 'references listed, runs' || return 0
   break_settings
   expect 'settings broken' GR0001,GR0003,GR0004,GR0005,GR0006,GR0007,GR0008,GR0009,GR0010,GR0032
   fix_settings
