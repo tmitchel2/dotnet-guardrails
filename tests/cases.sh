@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$WORK"' EXIT
 export NUGET_PACKAGES="$WORK/packages"
-FLAGS=(-nodeReuse:false -p:UseSharedCompilation=false)
+FLAGS=(-m:1 -nodeReuse:false -p:UseSharedCompilation=false)
 
 mkdir -p "$WORK/guardrails" "$WORK/feed"
 cp -R "$ROOT/src" "$ROOT/README.md" "$WORK/guardrails/"
