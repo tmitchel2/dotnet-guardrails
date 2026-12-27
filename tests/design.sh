@@ -57,4 +57,35 @@ CODE="$(member 'DateTime Get() { return DateTime.UtcNow; }')" case_ old-clock no
 CONFIG='' CODE='namespace App; public static class Program { }'
 wait
 
+# What a repository bans. ban writes BANNED.csv, with the rows in ROWS.
+ban() { printf 'api,instead,allowed_in\n%s\n' "$ROWS" >BANNED.csv; }
+CONFIG="$SOME_USINGS" SETUP=ban
+CODE="$(member 'int Get() { return Math.Abs(-1); }')"
+ROWS='M:System.Math.Abs,use the value,' case_ ban-method GR0029 "$LATEST" $SDK
+ROWS='M:System.Math.Abs(System.Int32),use the value,' case_ ban-overload GR0029 "$LATEST" $SDK
+ROWS='T:System.Math,use the value,' case_ ban-type GR0029 "$LATEST" $SDK
+ROWS='N:System,use the value,' case_ ban-namespace GR0029 "$LATEST" $SDK
+wait
+ROWS=$'M:System.Math.Abs(System.Double),use the value,\nT:System.Random,"use a number, not chance",\nN:Sys,use the value,' case_ ban-others none "$LATEST" $SDK
+ROWS='T:System.Math,use the value,Other/**;Prog*.cs' case_ ban-allowed none "$LATEST" $SDK
+ROWS='T:System.Math,use the value,Other/**' case_ ban-allowed-elsewhere GR0029 "$LATEST" $SDK
+ROWS='T:System.Math,use the value,' case_ no-ban-rule none "$LATEST<GuardrailsSuppress>GR0029</GuardrailsSuppress>" $SDK
+wait
+ROWS='System.Random,use a number,' case_ ban-bad-id GR0029 "$LATEST" $SDK
+ROWS='T:System.Random,,' case_ ban-no-alternative GR0029 "$LATEST" $SDK
+ROWS='T:System.Random' case_ ban-bad-row GR0029 "$LATEST" $SDK
+CODE="$(member 'object Get() { return new Uri("https://example.com"); }')" ROWS='M:System.Uri.#ctor,use a string,' case_ ban-constructor GR0029 "$LATEST" $SDK
+wait
+# A row that cannot be read is also GR0029, so check that these are about the code.
+for name in ban-method ban-overload ban-type ban-namespace ban-allowed-elsewhere ban-constructor; do
+  for mode in submodule package; do
+    grep -q 'Program.cs(.*error GR0029: .* is banned' "$WORK/$mode-$name/build.log" || { echo "FAIL  $mode $name is not about the code"; touch "$WORK/failed"; }
+  done
+done
+# One mistake is reported once, although it names both a type and its member.
+for mode in submodule package; do
+  [ "$(grep -oE 'Program.cs\([0-9,]+\): error GR0029' "$WORK/$mode-ban-type/build.log" | sort -u | wc -l)" -eq 1 ] || { echo "FAIL  $mode ban-type is reported more than once"; touch "$WORK/failed"; }
+done
+CONFIG='' SETUP=: CODE='namespace App; public static class Program { }'
+
 [ ! -e "$WORK/failed" ]

@@ -87,6 +87,7 @@ fix_hiding() {
 }
 
 break_code() {
+  printf 'api,instead,allowed_in\nM:System.IO.File.ReadAllText,use File.ReadAllTextAsync,\n' >BANNED.csv
   rm Shop/Class1.cs
   mkdir Shop/Orders Shop/Billing
   cat >Shop/Orders/Order.cs <<'CS'
@@ -118,6 +119,11 @@ public static class Invoice
     {
         return DateTimeOffset.UtcNow > due;
     }
+
+    public static string Read(string path)
+    {
+        return File.ReadAllText(path);
+    }
 }
 CS
 }
@@ -148,6 +154,11 @@ public static class Invoice
     public static bool IsLate(DateTimeOffset due, TimeProvider time)
     {
         return time?.GetUtcNow() > due;
+    }
+
+    public static Task<string> ReadAsync(string path)
+    {
+        return File.ReadAllTextAsync(path);
     }
 }
 CS
@@ -186,7 +197,7 @@ vanilla() {
   expect 'warnings hidden' GR0011
   fix_hiding
   break_code
-  expect 'code broken' GR0012,GR0013,GR0028
+  expect 'code broken' GR0012,GR0013,GR0028,GR0029
   fix_code
   expect 'code fixed' none && works 'code fixed, runs' || return 0
 }

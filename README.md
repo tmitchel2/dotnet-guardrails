@@ -32,6 +32,7 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0026](src/Guardrails.Build/rules/GR0026.md) | Tests named as evidence exist |
 | [GR0027](src/Guardrails.Build/rules/GR0027.md) | Tolerances say where they come from. Off by default |
 | [GR0028](src/Guardrails.Build/rules/GR0028.md) | Code gets the time from a `TimeProvider` |
+| [GR0029](src/Guardrails.Build/rules/GR0029.md) | Code does not use what the repository bans, in `BANNED.csv` |
 
 GR0014 to GR0027 are for a repository that keeps a [verification ledger](src/Guardrails.Build/rules/VERIFICATION.md), and say nothing in others.
 
