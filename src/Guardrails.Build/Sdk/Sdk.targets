@@ -14,6 +14,8 @@
     <!-- A "# Reason:" comment covers the settings directly under it, up to a blank line, another comment or a section. -->
     <_GuardrailsReasonAbove>^[ \t]*#[ \t]*Reason:[ \t]*\w[^\n]*\n(?:[ \t]*[^\s#\[][^\n]*\n)*</_GuardrailsReasonAbove>
     <_GuardrailsUnexplained>(?im)(?&lt;!$(_GuardrailsReasonAbove))^$(_GuardrailsWeakLine)</_GuardrailsUnexplained>
+    <!-- AD0001 says that an analyzer crashed, so that its rules check nothing. No reason is good enough to hide that. -->
+    <_GuardrailsUnexplained>(?im)^[ \t]*dotnet_diagnostic\.AD0001\.severity[ \t]*=[ \t]*$(_GuardrailsWeakSeverity)|$(_GuardrailsUnexplained)</_GuardrailsUnexplained>
 
     <!-- Code that hides warnings: a directive without "// Reason:" on its line, or an attribute without a justification. -->
     <_GuardrailsReasonAfter>[^\n]*//[ \t]*Reason:[ \t]*\w</_GuardrailsReasonAfter>
@@ -62,7 +64,9 @@
     <!-- 1701 and 1702 are the SDK's own. -->
     <ItemGroup>
       <_GuardrailsHidden Include="$([MSBuild]::Unescape($(NoWarn.Replace(',', ';'))));$([MSBuild]::Unescape($(WarningsNotAsErrors.Replace(',', ';'))))" />
+      <_GuardrailsHiddenCrash Include="@(_GuardrailsHidden)" Condition="'%(Identity)' == 'AD0001'" />
       <_GuardrailsHidden Remove="1701;1702;$(GuardrailsAllowedNoWarn)" />
+      <_GuardrailsHidden Include="@(_GuardrailsHiddenCrash)" Exclude="@(_GuardrailsHidden)" />
     </ItemGroup>
 
     <ItemGroup>
@@ -124,7 +128,7 @@
       </_GuardrailsViolation>
       <_GuardrailsViolation Include="GR0008" Condition="'@(_GuardrailsWeakConfig)' != ''">
         <Problem>Rules are weakened without a reason. The first in each file: @(_GuardrailsWeakConfig->'%(FullPath): %(Unexplained)', ', ').</Problem>
-        <Fix>Delete each such line, or put a "# Reason:" comment above it.</Fix>
+        <Fix>Delete each such line, or put a "# Reason:" comment above it. No reason is enough for AD0001.</Fix>
       </_GuardrailsViolation>
       <_GuardrailsViolation Include="GR0009" Condition="'$(NuGetAudit)' != 'true' or '$(NuGetAuditMode)' != 'all' or '$(NuGetAuditLevel)' != 'low'">
         <Problem>Packages are not fully checked for known vulnerabilities.</Problem>

@@ -10,7 +10,7 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0004](src/Guardrails.Build/rules/GR0004.md) | Every Microsoft rule is on (`latest-all`) |
 | [GR0005](src/Guardrails.Build/rules/GR0005.md) | The build checks code style |
 | [GR0006](src/Guardrails.Build/rules/GR0006.md) | Nullable reference types are on |
-| [GR0007](src/Guardrails.Build/rules/GR0007.md) | `NoWarn` and `WarningsNotAsErrors` hide nothing |
+| [GR0007](src/Guardrails.Build/rules/GR0007.md) | `NoWarn` and `WarningsNotAsErrors` hide nothing, least of all a crashed analyzer |
 | [GR0008](src/Guardrails.Build/rules/GR0008.md) | Config files give a reason for weakening a rule |
 | [GR0009](src/Guardrails.Build/rules/GR0009.md) | Packages are checked for known vulnerabilities |
 | [GR0010](src/Guardrails.Build/rules/GR0010.md) | The compiler's strict mode is on |

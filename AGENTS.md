@@ -4,7 +4,7 @@
 - `src/Guardrails.Analyzers`: rules that need to read C# code. A submodule builds it from source, and the package includes it built.
 - `src/Guardrails.Build/rules`: one page per rule, included in the package.
 - `src/Guardrails.Build/tools`: what a verification ledger needs beyond the compiler, included in the package.
-- `tests/run.sh` and `tests/verification.sh`: build small projects both ways and check which rules are reported. They can run at the same time.
+- `tests/run.sh`, `tests/design.sh` and `tests/verification.sh`: build small projects both ways and check which rules are reported. They can run at the same time.
 - `tests/vanilla.sh`: makes new projects with `dotnet new`, applies guardrails, then breaks and fixes the rules. It can run at the same time as the others.
 - `tests/test-check-verification.py`: tests the tool.
 - `eng/update-dotnet.py`: moves to the latest .NET release. With `--check`, only reports whether there is one.
