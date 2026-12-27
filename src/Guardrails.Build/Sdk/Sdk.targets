@@ -104,6 +104,20 @@
       <_GuardrailsHidingSettledCode Include="@(_GuardrailsCode)" Condition="'%(HidesSettled)' != ''" />
     </ItemGroup>
 
+    <!-- Rows of the nearest REFERENCES.csv, as "project,reference". What builds the analyzer is not a reference of the project's own. -->
+    <PropertyGroup>
+      <_GuardrailsReferencesFile>$([MSBuild]::GetPathOfFileAbove('REFERENCES.csv', '$(MSBuildProjectDirectory)'))</_GuardrailsReferencesFile>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(_GuardrailsReferencesFile)" Condition="'$(_GuardrailsReferencesFile)' != ''">
+      <Output TaskParameter="Lines" ItemName="_GuardrailsReferenceRow" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_GuardrailsReference Include="$(MSBuildProjectName),%(ProjectReference.Filename)" Condition="'%(ProjectReference.Filename)' != '' and '%(ProjectReference.Filename)' != 'Guardrails.Analyzers'" />
+      <_GuardrailsListedReference Include="@(_GuardrailsReferenceRow)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('$(MSBuildProjectName),'))" />
+      <_GuardrailsUnlistedReference Include="@(_GuardrailsReference)" Exclude="@(_GuardrailsListedReference)" />
+      <_GuardrailsUnusedReference Include="@(_GuardrailsListedReference)" Exclude="@(_GuardrailsReference)" Condition="'$(TargetFrameworks)' == ''" />
+    </ItemGroup>
+
     <ItemGroup>
       <_GuardrailsViolation Include="GR0001" Condition="'@(_GuardrailsNetTarget)' != '' and '@(_GuardrailsLatestTarget)' == ''">
         <Problem>The target framework is older than the latest .NET, $(GuardrailsTargetFramework).</Problem>
@@ -156,6 +170,14 @@
       <_GuardrailsViolation Include="GR0032" Condition="'$(DisableTransitiveProjectReferences)' != 'true'">
         <Problem>The project can use projects that it does not refer to.</Problem>
         <Fix>Remove the DisableTransitiveProjectReferences setting, and refer to each project that is used.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0033" Condition="'@(_GuardrailsUnlistedReference)' != ''">
+        <Problem>The project has references that REFERENCES.csv does not list.</Problem>
+        <Fix>If the project should have them, add these rows: @(_GuardrailsUnlistedReference, ' and ').</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0033" Condition="'@(_GuardrailsUnusedReference)' != ''">
+        <Problem>REFERENCES.csv lists references that the project does not have.</Problem>
+        <Fix>Delete these rows: @(_GuardrailsUnusedReference, ' and ').</Fix>
       </_GuardrailsViolation>
       <!-- Every rule is on unless it is opted out of here. -->
       <_GuardrailsViolation Remove="$(GuardrailsSuppress)" />

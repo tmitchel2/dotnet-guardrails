@@ -201,7 +201,9 @@ vanilla() {
   cp -R "$WORK/template" "$WORK/vanilla-$MODE"
   cd "$WORK/vanilla-$MODE"
   apply "$MODE"
-  expect 'as made' CA1303
+  expect 'as made' GR0033
+  printf 'project,reference\nApp,Shop\nApp.Tests,Shop\nShop,Core\n' >REFERENCES.csv
+  expect 'references listed' CA1303
   # CA1303 asks for text that people read to be in resources, and the console template prints a greeting.
   echo 'Console.WriteLine(Environment.Version);' >App/Program.cs
   expect 'without the greeting' none && works 'without the greeting, runs' || return 0

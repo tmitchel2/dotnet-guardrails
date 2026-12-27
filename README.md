@@ -36,12 +36,13 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0030](src/Guardrails.Build/rules/GR0030.md) | Each type has a file with its name |
 | [GR0031](src/Guardrails.Build/rules/GR0031.md) | Code does not hide rules that are settled for the whole repository |
 | [GR0032](src/Guardrails.Build/rules/GR0032.md) | Projects refer to each project that they use |
+| [GR0033](src/Guardrails.Build/rules/GR0033.md) | References between projects are listed in `REFERENCES.csv` |
 
 GR0014 to GR0027 are for a repository that keeps a [verification ledger](src/Guardrails.Build/rules/VERIFICATION.md), and say nothing in others.
 
 The latest .NET version is written in [Versions.props](src/Guardrails.Build/Sdk/Versions.props), so builds never look it up online.
 
-Guardrails sets everything these rules ask for, so a new project needs no settings of its own. A rule reports a project that weakens one.
+Guardrails sets everything these rules ask for, so a new project needs no settings of its own. If projects refer to each other, the first build says what to put in `REFERENCES.csv`. A rule reports a project that weakens one.
 
 In a repository that uses [Roslynator](https://github.com/dotnet/roslynator), its rules are on too.
 
