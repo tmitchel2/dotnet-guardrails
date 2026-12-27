@@ -100,6 +100,7 @@ CODE='namespace App; public static class Program { private enum Colour { None } 
   case_ same-name none "$LATEST" $SDK
 CODE="namespace App; ${P/static/static partial}" SETUP='mv Program.cs Program.Main.cs' case_ part none "$LATEST" $SDK
 CODE='namespace App; public sealed class Box<T> { public T? Value { get; set; } }' SETUP='mv Program.cs Box{T}.cs' case_ generic none "$LATEST" $SDK
+CODE='namespace App; public sealed class Box<T> { public T? Value { get; set; } }' SETUP="mv Program.cs Box'1.cs" case_ generic-number none "$LATEST" $SDK
 CODE='System.Console.WriteLine(System.Environment.Version);' case_ no-types none "$LATEST<OutputType>Exe</OutputType>" $SDK
 wait
 CONFIG='' CODE='namespace App; public static class Program { }'

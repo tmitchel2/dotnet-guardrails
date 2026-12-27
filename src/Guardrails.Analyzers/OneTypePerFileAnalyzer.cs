@@ -45,7 +45,7 @@ public sealed class OneTypePerFileAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SyntaxTreeAnalysisContext context, string rulesDirectory)
     {
         var file = Path.GetFileName(context.Tree.FilePath);
-        var expected = file.Split('.', '{', '`')[0];
+        var expected = file.Split('.', '{', '`', '\'')[0];
         foreach (var name in GetTypes(context.Tree.GetRoot(context.CancellationToken)).Where(name => name.ValueText != expected))
         {
             context.ReportDiagnostic(Diagnostic.Create(s_rule, name.GetLocation(), name.ValueText, file, name.ValueText + ".cs", rulesDirectory));
