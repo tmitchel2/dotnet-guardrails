@@ -14,7 +14,7 @@ In `Directory.Build.props`:
 A repository that keeps its own build settings can have only these rules. Import `Sdk/Analyzers.targets` instead of `Sdk.props` and `Sdk.targets`, and opt out of the other rules in it:
 
 ```xml
-<GuardrailsSuppress>GR0012;GR0013;GR0028;GR0030</GuardrailsSuppress>
+<GuardrailsSuppress>GR0012;GR0013;GR0028;GR0030;GR0034</GuardrailsSuppress>
 ```
 
 ## The files

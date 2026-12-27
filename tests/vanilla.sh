@@ -109,6 +109,7 @@ public enum OrderState
 }
 CS
   cat >Shop/Billing/Invoice.cs <<'CS'
+#pragma warning disable CA1000 // Reason: easier to read.
 using Shop.Orders;
 
 namespace Shop.Billing;
@@ -215,7 +216,7 @@ vanilla() {
   expect 'warnings hidden' GR0011,GR0031
   fix_hiding
   break_code
-  expect 'code broken' GR0012,GR0013,GR0028,GR0029,GR0030
+  expect 'code broken' GR0012,GR0013,GR0028,GR0029,GR0030,GR0034
   fix_code
   expect 'code fixed' none && works 'code fixed, runs' || return 0
 }

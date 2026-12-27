@@ -24,12 +24,19 @@
     <CompilerVisibleProperty Include="ProjectDir" />
   </ItemGroup>
 
-  <!-- GR0029 reads the nearest BANNED.csv, in the project's folder or one above it. Most repositories have it in the root. -->
+  <!--
+    GR0029 reads the nearest BANNED.csv, and GR0034 the nearest EXCEPTIONS.csv, in the project's folder or one above it.
+    Most repositories have them in the root.
+  -->
   <PropertyGroup>
     <_GuardrailsBanned>$([MSBuild]::GetPathOfFileAbove('BANNED.csv', '$(MSBuildProjectDirectory)'))</_GuardrailsBanned>
+    <_GuardrailsExceptions>$([MSBuild]::GetPathOfFileAbove('EXCEPTIONS.csv', '$(MSBuildProjectDirectory)'))</_GuardrailsExceptions>
+    <GuardrailsProjectName>$(MSBuildProjectName)</GuardrailsProjectName>
   </PropertyGroup>
   <ItemGroup>
     <AdditionalFiles Include="$(_GuardrailsBanned)" Condition="'$(_GuardrailsBanned)' != ''" />
+    <AdditionalFiles Include="$(_GuardrailsExceptions)" Condition="'$(_GuardrailsExceptions)' != ''" />
+    <CompilerVisibleProperty Include="GuardrailsProjectName" />
   </ItemGroup>
 
   <!-- GR0012 onwards need an analyzer. The package has it built, and a submodule builds it from source. -->
