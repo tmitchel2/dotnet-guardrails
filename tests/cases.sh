@@ -7,9 +7,12 @@ export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The real path, as an .editorconfig does not apply to files that are reached through a link.
 WORK="$(cd "$(mktemp -d)" && pwd -P)"
-trap 'rm -rf "$WORK"' EXIT
+# One compiler for all of a script's builds, as starting it takes longer than they do. It has a name of its own, so that it is
+# apart from any other build on this machine, and stops with the script.
+COMPILER="guardrails-tests-$$"
+trap 'pkill -f "pipename:$COMPILER" || true; rm -rf "$WORK"' EXIT
 export NUGET_PACKAGES="$WORK/packages"
-FLAGS=(-m:1 -nodeReuse:false -p:UseSharedCompilation=false)
+FLAGS=(-m:1 -nodeReuse:false -p:UseSharedCompilation=true "-p:SharedCompilationId=$COMPILER")
 
 mkdir -p "$WORK/guardrails" "$WORK/feed"
 cp -R "$ROOT/src" "$ROOT/README.md" "$WORK/guardrails/"
