@@ -9,6 +9,9 @@ dotnet_diagnostic.IDE0161.severity = none
 # Reason: nullable reference types, which GR0006 requires, already report null arguments at compile time.
 dotnet_diagnostic.CA1062.severity = none
 
+# Reason: text only needs to be in resources if it is translated, which most programs do not do.
+dotnet_diagnostic.CA1303.severity = none
+
 # Reason: fluent APIs return values that are meant to be ignored, so nearly every report is noise.
 dotnet_diagnostic.IDE0058.severity = none
 

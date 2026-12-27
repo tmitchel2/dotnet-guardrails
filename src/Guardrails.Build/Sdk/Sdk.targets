@@ -14,11 +14,18 @@
     <!-- A "# Reason:" comment covers the settings directly under it, up to a blank line, another comment or a section. -->
     <_GuardrailsReasonAbove>^[ \t]*#[ \t]*Reason:[ \t]*\w[^\n]*\n(?:[ \t]*[^\s#\[][^\n]*\n)*</_GuardrailsReasonAbove>
     <_GuardrailsUnexplained>(?im)(?&lt;!$(_GuardrailsReasonAbove))^$(_GuardrailsWeakLine)</_GuardrailsUnexplained>
+    <!-- AD0001 says that an analyzer crashed, so that its rules check nothing. No reason is good enough to hide that. -->
+    <_GuardrailsUnexplained>(?im)^[ \t]*dotnet_diagnostic\.AD0001\.severity[ \t]*=[ \t]*$(_GuardrailsWeakSeverity)|$(_GuardrailsUnexplained)</_GuardrailsUnexplained>
 
     <!-- Code that hides warnings: a directive without "// Reason:" on its line, or an attribute without a justification. -->
     <_GuardrailsReasonAfter>[^\n]*//[ \t]*Reason:[ \t]*\w</_GuardrailsReasonAfter>
     <_GuardrailsArgument>(?:[^()"]|"(?:[^"\\\n]|\\.)*")</_GuardrailsArgument>
     <_GuardrailsHides>(?m)^[ \t]*#[ \t]*(?:pragma[ \t]+warning|nullable)[ \t]+disable\b(?!$(_GuardrailsReasonAfter))[^\r\n]*|SuppressMessage(?:Attribute)?\s*\((?!$(_GuardrailsArgument)*?\bJustification\s*=\s*"[^"&lt;]*\w)[^\r\n]*</_GuardrailsHides>
+
+    <!-- Code that hides a rule that is settled for the whole repository, or every rule. The rule is the second argument of the attribute. -->
+    <_GuardrailsSettled>(?:GR\d{4}|$([System.Text.RegularExpressions.Regex]::Replace('$(GuardrailsSettledRules)', '[\s;,]+', '|').Trim('|')))\b</_GuardrailsSettled>
+    <_GuardrailsString>"(?:[^"\\\n]|\\.)*"</_GuardrailsString>
+    <_GuardrailsHidesSettled>(?m)^[ \t]*#[ \t]*pragma[ \t]+warning[ \t]+disable\b[ \t]*(?:(?=[\r\n]|//|\z)|(?:[\w \t]+,)*[ \t]*$(_GuardrailsSettled))[^\r\n]*|SuppressMessage(?:Attribute)?\s*\(\s*(?:category\s*:\s*)?$(_GuardrailsString)\s*,\s*(?:checkId\s*:\s*)?"$(_GuardrailsSettled)[^\r\n]*</_GuardrailsHidesSettled>
   </PropertyGroup>
 
   <Target Name="GuardrailsCheck" Condition="'$(DesignTimeBuild)' != 'true'">
@@ -62,7 +69,9 @@
     <!-- 1701 and 1702 are the SDK's own. -->
     <ItemGroup>
       <_GuardrailsHidden Include="$([MSBuild]::Unescape($(NoWarn.Replace(',', ';'))));$([MSBuild]::Unescape($(WarningsNotAsErrors.Replace(',', ';'))))" />
+      <_GuardrailsHiddenCrash Include="@(_GuardrailsHidden)" Condition="'%(Identity)' == 'AD0001'" />
       <_GuardrailsHidden Remove="1701;1702;$(GuardrailsAllowedNoWarn)" />
+      <_GuardrailsHidden Include="@(_GuardrailsHiddenCrash)" Exclude="@(_GuardrailsHidden)" />
     </ItemGroup>
 
     <ItemGroup>
@@ -70,6 +79,9 @@
       <!-- EditorConfigFiles is empty during restore. Finding the nearest one here reports it along with everything else. -->
       <_GuardrailsConfig Include="$([MSBuild]::GetPathOfFileAbove('.editorconfig', '$(MSBuildProjectDirectory)'))" Exclude="@(_GuardrailsConfig)" />
       <_GuardrailsConfig Remove="$(MSBuildThisFileDirectory)*.globalconfig" />
+      <!-- A package brings its own, such as MSTest's. The repository cannot edit those, and chose them by using the package. -->
+      <_GuardrailsPackageConfig Include="@(_GuardrailsConfig)" Condition="'$(NuGetPackageRoot)' != '' and $([System.String]::Copy('%(FullPath)').StartsWith('$(NuGetPackageRoot)'))" />
+      <_GuardrailsConfig Remove="@(_GuardrailsPackageConfig)" />
       <_GuardrailsConfig>
         <Unexplained>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), $(_GuardrailsUnexplained)).Value.Trim())</Unexplained>
       </_GuardrailsConfig>
@@ -86,8 +98,24 @@
       <_GuardrailsCode Include="@(Compile->'%(FullPath)')" Condition="'%(Compile.Extension)' == '.cs' and Exists('%(Compile.FullPath)')" />
       <_GuardrailsCode>
         <Hides>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), $(_GuardrailsHides)).Value.Trim())</Hides>
+        <HidesSettled>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), $(_GuardrailsHidesSettled)).Value.Trim())</HidesSettled>
       </_GuardrailsCode>
       <_GuardrailsHidingCode Include="@(_GuardrailsCode)" Condition="'%(Hides)' != ''" />
+      <_GuardrailsHidingSettledCode Include="@(_GuardrailsCode)" Condition="'%(HidesSettled)' != ''" />
+    </ItemGroup>
+
+    <!-- Rows of the nearest REFERENCES.csv, as "project,reference". What builds the analyzer is not a reference of the project's own. -->
+    <PropertyGroup>
+      <_GuardrailsReferencesFile>$([MSBuild]::GetPathOfFileAbove('REFERENCES.csv', '$(MSBuildProjectDirectory)'))</_GuardrailsReferencesFile>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(_GuardrailsReferencesFile)" Condition="'$(_GuardrailsReferencesFile)' != ''">
+      <Output TaskParameter="Lines" ItemName="_GuardrailsReferenceRow" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_GuardrailsReference Include="$(MSBuildProjectName),%(ProjectReference.Filename)" Condition="'%(ProjectReference.Filename)' != '' and '%(ProjectReference.Filename)' != 'Guardrails.Analyzers'" />
+      <_GuardrailsListedReference Include="@(_GuardrailsReferenceRow)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('$(MSBuildProjectName),'))" />
+      <_GuardrailsUnlistedReference Include="@(_GuardrailsReference)" Exclude="@(_GuardrailsListedReference)" />
+      <_GuardrailsUnusedReference Include="@(_GuardrailsListedReference)" Exclude="@(_GuardrailsReference)" Condition="'$(TargetFrameworks)' == ''" />
     </ItemGroup>
 
     <ItemGroup>
@@ -121,7 +149,7 @@
       </_GuardrailsViolation>
       <_GuardrailsViolation Include="GR0008" Condition="'@(_GuardrailsWeakConfig)' != ''">
         <Problem>Rules are weakened without a reason. The first in each file: @(_GuardrailsWeakConfig->'%(FullPath): %(Unexplained)', ', ').</Problem>
-        <Fix>Delete each such line, or put a "# Reason:" comment above it.</Fix>
+        <Fix>Delete each such line, or put a "# Reason:" comment above it. No reason is enough for AD0001.</Fix>
       </_GuardrailsViolation>
       <_GuardrailsViolation Include="GR0009" Condition="'$(NuGetAudit)' != 'true' or '$(NuGetAuditMode)' != 'all' or '$(NuGetAuditLevel)' != 'low'">
         <Problem>Packages are not fully checked for known vulnerabilities.</Problem>
@@ -134,6 +162,22 @@
       <_GuardrailsViolation Include="GR0011" Condition="'@(_GuardrailsHidingCode)' != ''">
         <Problem>Code hides warnings without a reason. The first in each file: @(_GuardrailsHidingCode->'%(FullPath): %(Hides)', ', ').</Problem>
         <Fix>Fix what it hides, or give a reason: "// Reason:" at the end of the directive, or a Justification in the attribute.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0031" Condition="'@(_GuardrailsHidingSettledCode)' != ''">
+        <Problem>Code hides a rule that is settled for the whole repository. The first in each file: @(_GuardrailsHidingSettledCode->'%(FullPath): %(HidesSettled)', ', ').</Problem>
+        <Fix>Delete it, and fix what is then reported.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0032" Condition="'$(DisableTransitiveProjectReferences)' != 'true'">
+        <Problem>The project can use projects that it does not refer to.</Problem>
+        <Fix>Remove the DisableTransitiveProjectReferences setting, and refer to each project that is used.</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0033" Condition="'@(_GuardrailsUnlistedReference)' != ''">
+        <Problem>The project has references that REFERENCES.csv does not list.</Problem>
+        <Fix>If the project should have them, add these rows: @(_GuardrailsUnlistedReference, ' and ').</Fix>
+      </_GuardrailsViolation>
+      <_GuardrailsViolation Include="GR0033" Condition="'@(_GuardrailsUnusedReference)' != ''">
+        <Problem>REFERENCES.csv lists references that the project does not have.</Problem>
+        <Fix>Delete these rows: @(_GuardrailsUnusedReference, ' and ').</Fix>
       </_GuardrailsViolation>
       <!-- Every rule is on unless it is opted out of here. -->
       <_GuardrailsViolation Remove="$(GuardrailsSuppress)" />

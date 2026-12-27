@@ -3,7 +3,8 @@
 source "$(dirname "${BASH_SOURCE[0]}")/cases.sh"
 
 CONFIG=$'[*.cs]\n# Reason: testing.\ndotnet_diagnostic.IDE0130.severity = none\n# Reason: testing.\ndotnet_diagnostic.CA1515.severity = none\n# Reason: testing.\ndotnet_diagnostic.IDE0022.severity = none'
-VERIFIED="$LATEST"'<GuardrailsRepositoryDirectory>$(MSBuildProjectDirectory)</GuardrailsRepositoryDirectory><GuardrailsVerificationDirectory>$(MSBuildProjectDirectory)/verification</GuardrailsVerificationDirectory>'
+# Its tests are all in one file.
+VERIFIED="$LATEST"'<GuardrailsSuppress>GR0030</GuardrailsSuppress><GuardrailsRepositoryDirectory>$(MSBuildProjectDirectory)</GuardrailsRepositoryDirectory><GuardrailsVerificationDirectory>$(MSBuildProjectDirectory)/verification</GuardrailsVerificationDirectory>'
 
 version() { shasum -a 256 "$1" | cut -c1-12; }
 replace() { python3 -c 'import sys; p, a, b = [x.replace("\\n", "\n") for x in sys.argv[1:]]; s = open(p).read(); assert a in s, (p, a); open(p, "w").write(s.replace(a, b))' "$@"; }
@@ -146,8 +147,8 @@ SETUP=absent case_ no-file GR0014,GR0022 "$VERIFIED" $SDK
 SETUP=left_out case_ left-out GR0025 "$VERIFIED" $SDK
 SETUP=line_endings case_ line-endings none "$VERIFIED" $SDK
 wait
-SETUP=missed case_ no-ledger-rule none "$VERIFIED<GuardrailsSuppress>GR0024</GuardrailsSuppress>" $SDK
-OWN="${VERIFIED/$LATEST/<TargetFramework>net11.0</TargetFramework><TreatWarningsAsErrors>true</TreatWarningsAsErrors><Nullable>enable</Nullable><GuardrailsSuppress>GR0012;GR0013</GuardrailsSuppress>}"
+SETUP=missed case_ no-ledger-rule none "$VERIFIED<GuardrailsSuppress>GR0024;GR0030</GuardrailsSuppress>" $SDK
+OWN="${VERIFIED/$LATEST/<TargetFramework>net11.0</TargetFramework><TreatWarningsAsErrors>true</TreatWarningsAsErrors><Nullable>enable</Nullable><GuardrailsSuppress>GR0012;GR0013;GR0028;GR0030;GR0034</GuardrailsSuppress>}"
 TARGETS=Analyzers.targets SETUP=good case_ own-settings none "$OWN" $SDK
 TARGETS=Analyzers.targets SETUP=missed case_ own-settings-missed GR0024 "$OWN" $SDK
 wait

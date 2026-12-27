@@ -10,7 +10,7 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0004](src/Guardrails.Build/rules/GR0004.md) | Every Microsoft rule is on (`latest-all`) |
 | [GR0005](src/Guardrails.Build/rules/GR0005.md) | The build checks code style |
 | [GR0006](src/Guardrails.Build/rules/GR0006.md) | Nullable reference types are on |
-| [GR0007](src/Guardrails.Build/rules/GR0007.md) | `NoWarn` and `WarningsNotAsErrors` hide nothing |
+| [GR0007](src/Guardrails.Build/rules/GR0007.md) | `NoWarn` and `WarningsNotAsErrors` hide nothing, least of all a crashed analyzer |
 | [GR0008](src/Guardrails.Build/rules/GR0008.md) | Config files give a reason for weakening a rule |
 | [GR0009](src/Guardrails.Build/rules/GR0009.md) | Packages are checked for known vulnerabilities |
 | [GR0010](src/Guardrails.Build/rules/GR0010.md) | The compiler's strict mode is on |
@@ -31,12 +31,19 @@ Shared .NET build settings, and rules that check them. When a rule fails, the bu
 | [GR0025](src/Guardrails.Build/rules/GR0025.md) | Verification does not get weaker |
 | [GR0026](src/Guardrails.Build/rules/GR0026.md) | Tests named as evidence exist |
 | [GR0027](src/Guardrails.Build/rules/GR0027.md) | Tolerances say where they come from. Off by default |
+| [GR0028](src/Guardrails.Build/rules/GR0028.md) | Code gets the time from a `TimeProvider` |
+| [GR0029](src/Guardrails.Build/rules/GR0029.md) | Code does not use what the repository bans, in `BANNED.csv` |
+| [GR0030](src/Guardrails.Build/rules/GR0030.md) | Each type has a file with its name |
+| [GR0031](src/Guardrails.Build/rules/GR0031.md) | Code does not hide rules that are settled for the whole repository |
+| [GR0032](src/Guardrails.Build/rules/GR0032.md) | Projects refer to each project that they use |
+| [GR0033](src/Guardrails.Build/rules/GR0033.md) | References between projects are listed in `REFERENCES.csv` |
+| [GR0034](src/Guardrails.Build/rules/GR0034.md) | Exceptions in code are counted in `EXCEPTIONS.csv` |
 
 GR0014 to GR0027 are for a repository that keeps a [verification ledger](src/Guardrails.Build/rules/VERIFICATION.md), and say nothing in others.
 
 The latest .NET version is written in [Versions.props](src/Guardrails.Build/Sdk/Versions.props), so builds never look it up online.
 
-Guardrails sets everything these rules ask for, so a new project needs no settings of its own. A rule reports a project that weakens one.
+Guardrails sets everything these rules ask for, so a new project needs no settings of its own. If projects refer to each other, the first build says what to put in `REFERENCES.csv`. A rule reports a project that weakens one.
 
 In a repository that uses [Roslynator](https://github.com/dotnet/roslynator), its rules are on too.
 
@@ -73,7 +80,7 @@ The package is an MSBuild SDK, because an ordinary package loads too late to set
 `global.json`:
 
 ```json
-{ "msbuild-sdks": { "Guardrails.Build": "0.6.0" } }
+{ "msbuild-sdks": { "Guardrails.Build": "0.7.0" } }
 ```
 
 `Directory.Build.props` has `<Import Project="Sdk.props" Sdk="Guardrails.Build" />`, and `Directory.Build.targets` has `<Import Project="Sdk.targets" Sdk="Guardrails.Build" />`.
@@ -100,6 +107,18 @@ Put it in a `PropertyGroup` in a project file for that project, or in `Directory
 Add this to the repository's `AGENTS.md` or `CLAUDE.md`:
 
 > Build errors starting with `GR` come from dotnet-guardrails. Read the page named in the error before editing. Fix the cause; do not suppress a rule without asking.
+
+If you make the same correction twice, see [how to turn it into a rule](src/Guardrails.Build/rules/CORRECTIONS.md).
+
+## Files that a repository can have
+
+All go in its root, and each is only needed once a rule asks for it.
+
+| File | Says | Rule |
+|---|---|---|
+| `REFERENCES.csv` | Which project refers to which | [GR0033](src/Guardrails.Build/rules/GR0033.md) |
+| `BANNED.csv` | What not to use, and what to use instead | [GR0029](src/Guardrails.Build/rules/GR0029.md) |
+| `EXCEPTIONS.csv` | How often code may hide each rule | [GR0034](src/Guardrails.Build/rules/GR0034.md) |
 
 ## Work on this repository
 
