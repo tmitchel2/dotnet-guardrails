@@ -100,6 +100,12 @@ public sealed record Order(int Price)
     // What the customer pays
     public int Total => Invoice.Shipping + Price;
 }
+
+public enum OrderState
+{
+    None,
+    Paid,
+}
 CS
   cat >Shop/Billing/Invoice.cs <<'CS'
 using Shop.Orders;
@@ -137,6 +143,15 @@ public sealed record Order(int Price)
     public const int Shipping = 5;
 
     public int WhatTheCustomerPays => Shipping + Price;
+}
+CS
+  cat >Shop/Orders/OrderState.cs <<'CS'
+namespace Shop.Orders;
+
+public enum OrderState
+{
+    None,
+    Paid,
 }
 CS
   cat >Shop/Billing/Invoice.cs <<'CS'
@@ -197,7 +212,7 @@ vanilla() {
   expect 'warnings hidden' GR0011
   fix_hiding
   break_code
-  expect 'code broken' GR0012,GR0013,GR0028,GR0029
+  expect 'code broken' GR0012,GR0013,GR0028,GR0029,GR0030
   fix_code
   expect 'code fixed' none && works 'code fixed, runs' || return 0
 }

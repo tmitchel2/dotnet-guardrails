@@ -88,4 +88,20 @@ for mode in submodule package; do
 done
 CONFIG='' SETUP=: CODE='namespace App; public static class Program { }'
 
+# Files and types. With SETUP, the file that has CODE gets another name.
+CONFIG="$(printf '[*.cs]\n'; printf '# Reason: testing.\ndotnet_diagnostic.%s.severity = none\n' CA1000 CA1711 IDE0022 IDE0055 IDE0130)"
+P='public static class Program { }'
+CODE="namespace App; $P public enum Colour { None }" case_ two-types GR0030 "$LATEST" $SDK
+CODE="namespace App { $P } namespace App.Other { public delegate void Change(); }" case_ two-namespaces GR0030 "$LATEST" $SDK
+CODE='namespace App; public sealed record Order(int Price);' case_ other-name GR0030 "$LATEST" $SDK
+CODE="namespace App; $P public enum Colour { None }" case_ no-file-rule none "$LATEST<GuardrailsSuppress>GR0030</GuardrailsSuppress>" $SDK
+wait
+CODE='namespace App; public static class Program { private enum Colour { None } public static int Get() => (int)Colour.None; } public static class Program<T> { }' \
+  case_ same-name none "$LATEST" $SDK
+CODE="namespace App; ${P/static/static partial}" SETUP='mv Program.cs Program.Main.cs' case_ part none "$LATEST" $SDK
+CODE='namespace App; public sealed class Box<T> { public T? Value { get; set; } }' SETUP='mv Program.cs Box{T}.cs' case_ generic none "$LATEST" $SDK
+CODE='System.Console.WriteLine(System.Environment.Version);' case_ no-types none "$LATEST<OutputType>Exe</OutputType>" $SDK
+wait
+CONFIG='' CODE='namespace App; public static class Program { }'
+
 [ ! -e "$WORK/failed" ]

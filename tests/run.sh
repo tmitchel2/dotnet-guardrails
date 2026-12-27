@@ -94,13 +94,13 @@ wait
 # Cycles of namespaces. type <namespace> <class> <what it uses> writes a type that has a value.
 type() { printf 'namespace %s\n{\n    public static class %s\n    {\n        public static int Value => %s;\n    }\n}\n' "$1" "$2" "$3"; }
 FOLDERS=$'[*.cs]\n# Reason: testing.\ndotnet_diagnostic.IDE0130.severity = none'
-CONFIG="$FOLDERS" CODE="$(type App.A One App.B.Two.Value; echo; type App.B Two App.A.One.Value)" case_ cycle GR0013 "$LATEST" $SDK
-CONFIG="$FOLDERS" CODE="$(type App.A One App.B.Two.Value; echo; type App.B Two App.C.Three.Value; echo; type App.C Three App.A.One.Value)" case_ long-cycle GR0013 "$LATEST" $SDK
-CONFIG="$FOLDERS" CODE="$(type App One App.B.Two.Value; echo; type App.B Two One.Value)" case_ parent-cycle GR0013 "$LATEST" $SDK
+CONFIG="$FOLDERS" CODE="$(type App.A One App.B.Two.Value; echo; type App.B Two App.A.One.Value)" case_ cycle GR0013 "$LATEST<GuardrailsSuppress>GR0030</GuardrailsSuppress>" $SDK
+CONFIG="$FOLDERS" CODE="$(type App.A One App.B.Two.Value; echo; type App.B Two App.C.Three.Value; echo; type App.C Three App.A.One.Value)" case_ long-cycle GR0013 "$LATEST<GuardrailsSuppress>GR0030</GuardrailsSuppress>" $SDK
+CONFIG="$FOLDERS" CODE="$(type App One App.B.Two.Value; echo; type App.B Two One.Value)" case_ parent-cycle GR0013 "$LATEST<GuardrailsSuppress>GR0030</GuardrailsSuppress>" $SDK
 wait
-CONFIG="$FOLDERS" CODE="$(type App.A One 'App.B.Two.Value + App.C.Three.Value'; echo; type App.B Two App.C.Three.Value; echo; type App.C Three 'new { Length = 1 }.Length')" case_ no-cycle none "$LATEST" $SDK
-CONFIG="$FOLDERS" CODE="$(type App.A One App.B.Two.Value; echo; type App.B Two App.A.One.Value)" case_ no-cycle-rule none "$LATEST<GuardrailsSuppress>GR0001; GR0013</GuardrailsSuppress>" $SDK
-CONFIG="$FOLDERS" CODE=$'// One\n'"$(type App.A One App.B.Two.Value; echo; type App.B Two App.A.One.Value)" case_ both-code-rules GR0012,GR0013 "$LATEST" $SDK
+CONFIG="$FOLDERS" CODE="$(type App.A One 'App.B.Two.Value + App.C.Three.Value'; echo; type App.B Two App.C.Three.Value; echo; type App.C Three 'new { Length = 1 }.Length')" case_ no-cycle none "$LATEST<GuardrailsSuppress>GR0030</GuardrailsSuppress>" $SDK
+CONFIG="$FOLDERS" CODE="$(type App.A One App.B.Two.Value; echo; type App.B Two App.A.One.Value)" case_ no-cycle-rule none "$LATEST<GuardrailsSuppress>GR0001; GR0013; GR0030</GuardrailsSuppress>" $SDK
+CONFIG="$FOLDERS" CODE=$'// One\n'"$(type App.A One App.B.Two.Value; echo; type App.B Two App.A.One.Value)" case_ both-code-rules GR0012,GR0013 "$LATEST<GuardrailsSuppress>GR0030</GuardrailsSuppress>" $SDK
 wait
 
 # Roslynator, if it is used. RCS1118 only suggests by default, RCS1079 is off, and tests may use RCS1079.
